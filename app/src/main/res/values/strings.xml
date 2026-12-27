@@ -1,0 +1,47 @@
+<resources>
+    <string name="app_name" translatable="false">Krypton</string>
+    <string name="address_hint">Search or enter address</string>
+    <string name="error_https_only">Warning: this site does not support an encrypted connection.</string>
+    <string name="error_load">This page could not be loaded.</string>
+    <string name="keep_cookies">Keep cookies for this site</string>
+    <string name="exit_and_clear">Exit and clear data</string>
+    <string name="onboarding_title">Welcome to Krypton</string>
+    <string name="onboarding_text">How it works\n• uBlock Origin blocks ads and trackers.\n• DNS queries are encrypted and sent to Quad9. Searches go to the engine you choose.\n• Cookies and site data are cleared on exit, except for sites marked with ★.\n• Permissions are blocked by default.\n\nTerms of use\n• Use Krypton lawfully. You are responsible for the sites you visit.\n• No browser guarantees full anonymity or security.\n• The app is provided as is, without warranty.\n\nFormalities\n• GeckoView (MPL 2.0) and uBlock Origin (GPLv3) are open-source projects with their own licenses.</string>
+    <string name="consent">I have read and accept all of the above</string>
+    <string name="choose_engine">Default search engine</string>
+    <string name="next">Next</string>
+    <string name="menu">Menu</string>
+    <string name="tab_browser">Browser settings</string>
+    <string name="tab_language">Language</string>
+    <string name="tab_downloads">Downloads</string>
+    <string name="tab_theme">Theme</string>
+    <string name="tab_update">Update</string>
+    <string name="system_language">System language</string>
+    <string name="allow_downloads">Allow downloads</string>
+    <string name="downloads_disabled">Downloads are disabled</string>
+    <string name="download_done">Download complete</string>
+    <string name="download_failed">Download failed</string>
+    <string name="color_dark">Dark</string>
+    <string name="color_black">Black</string>
+    <string name="color_navy">Navy</string>
+    <string name="color_green">Green</string>
+    <string name="pick_wallpaper">Choose wallpaper</string>
+    <string name="remove_wallpaper">Remove wallpaper</string>
+    <string name="ublock_settings">uBlock Origin settings</string>
+    <string name="set_default">Set Krypton as default browser</string>
+    <string name="default_thanks">Thank you for choosing Krypton as your default browser!</string>
+    <string name="permissions_blocked">Notifications and clipboard are always blocked.</string>
+    <string name="cookie_exceptions">Cookie exceptions</string>
+    <string name="add">Add</string>
+    <string name="about">Krypton was built using open-source software. All rights reserved © Ndyy</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="checking">Checking for updates…</string>
+    <string name="up_to_date">You have the latest version</string>
+    <string name="update_available">A new version is available</string>
+    <string name="update">Update</string>
+    <string name="downloading">Downloading…</string>
+    <string name="update_failed">Update failed. Try again.</string>
+    <string name="allow_camera">Camera</string>
+    <string name="allow_microphone">Microphone</string>
+    <string name="allow_location">Location</string>
+</resources>
