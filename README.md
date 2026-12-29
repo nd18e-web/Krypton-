@@ -36,8 +36,14 @@ A privacy-focused Android browser built on Mozilla's GeckoView engine.
 3. Open the file and allow installing apps from this source if Android asks.
 4. Accept the terms, choose a search engine and start browsing.
 
-## Credits
+## License
 
-Built with [GeckoView](https://mozilla.github.io/geckoview/) (MPL 2.0) and [uBlock Origin](https://github.com/gorhill/uBlock) (GPLv3). Each project keeps its own license.
+Krypton's own code is licensed under the [Mozilla Public License 2.0](LICENSE). © Ndyy
 
-Krypton was built using open-source software. All rights reserved © Ndyy
+## Third-party software
+
+- [GeckoView](https://github.com/mozilla-firefox/firefox) – MPL 2.0
+- [uBlock Origin](https://github.com/gorhill/uBlock) – GPLv3. The official release is bundled; the build may remove unused languages and signature files (see `.github/workflows/build.yml`). Its code is otherwise unchanged.
+- [OkHttp](https://github.com/square/okhttp), [AndroidX](https://github.com/androidx/androidx), [Kotlin](https://github.com/JetBrains/kotlin) – Apache 2.0
+
+Each component keeps its own license.
