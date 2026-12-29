@@ -9,6 +9,8 @@ A privacy-focused Android browser built on Mozilla's GeckoView engine.
 - uBlock Origin built in
 - DNS-over-HTTPS (Quad9) and HTTPS-Only mode
 - Total Cookie Protection and Resist Fingerprinting
+- Strict tracking protection, tracking-parameter removal and Global Privacy Control
+- No Google Safe Browsing connections
 - Cookies and site data cleared on exit, with per-site exceptions (★)
 - Brave Search or DuckDuckGo
 - Camera, microphone and location off by default; notifications and clipboard blocked

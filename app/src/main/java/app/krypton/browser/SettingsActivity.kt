@@ -2,10 +2,10 @@ package app.krypton.browser
 
 import android.app.role.RoleManager
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.view.Gravity
 import android.provider.Settings as SystemSettings
 import android.view.View
 import android.widget.Button
@@ -49,7 +49,7 @@ class SettingsActivity : LocalizedActivity() {
         settings = Settings(this)
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(32, 32, 32, 32)
+            setPadding(dp(16), dp(16), dp(16), dp(16))
         }
         setContentView(ScrollView(this).apply {
             fitsSystemWindows = true
@@ -64,14 +64,17 @@ class SettingsActivity : LocalizedActivity() {
         )
         val tab = tabs.getOrNull(intent.getIntExtra(TAB, -1))
         if (tab == null) {
+            root.addView(heading("Krypton"))
+            val icons = listOf("🌐", "🗣", "⬇️", "🎨", "🔄")
             tabs.forEachIndexed { index, (title, _) ->
-                row("${getString(title)}  ›") {
+                row("${icons[index]}    ${getString(title)}") {
                     startActivity(Intent(this, SettingsActivity::class.java).putExtra(TAB, index))
                 }
             }
         } else {
-            row("‹  ${getString(tab.first)}") { finish() }
+            root.addView(heading("‹  ${getString(tab.first)}").apply { setOnClickListener { finish() } })
             tab.second(root)
+            decorate()
         }
     }
 
@@ -80,14 +83,46 @@ class SettingsActivity : LocalizedActivity() {
         if (!intent.hasExtra(TAB)) recreate()
     }
 
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    private fun spaced() = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(6), 0, dp(6)) }
+
+    private fun heading(title: String) = TextView(this).apply {
+        text = title
+        textSize = 26f
+        setTextColor(Color.WHITE)
+        setPadding(dp(8), dp(12), dp(8), dp(16))
+    }
+
+    private fun decorate() {
+        for (index in 1 until root.childCount) {
+            val child = root.getChildAt(index)
+            if (child is Button) child.isAllCaps = false
+            if (child is Button || child is RadioGroup) {
+                child.setBackgroundResource(R.drawable.bg_card)
+                child.setPadding(dp(16), dp(14), dp(16), dp(14))
+                child.layoutParams = spaced()
+            }
+        }
+    }
+
     private fun row(title: String, action: () -> Unit) {
-        root.addView(Button(this, null, android.R.attr.borderlessButtonStyle).apply {
-            text = title
-            textSize = 18f
-            isAllCaps = false
-            gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        val line = LinearLayout(this).apply {
+            setBackgroundResource(R.drawable.bg_card)
+            setPadding(dp(20), dp(18), dp(20), dp(18))
             setOnClickListener { action() }
+        }
+        val label = TextView(this).apply {
+            text = title
+            textSize = 17f
+            setTextColor(Color.WHITE)
+        }
+        line.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
+        line.addView(TextView(this).apply {
+            text = "›"
+            textSize = 20f
         })
+        root.addView(line, spaced())
     }
 
     private fun permission(page: LinearLayout, title: Int, value: Boolean, save: (Boolean) -> Unit) {
@@ -96,10 +131,8 @@ class SettingsActivity : LocalizedActivity() {
             isChecked = value
             setOnCheckedChangeListener { _, checked ->
                 save(checked)
-                if (!checked) {
-                    (application as KryptonApp).runtime.storageController
-                        .clearData(StorageController.ClearFlags.PERMISSIONS)
-                }
+                (application as KryptonApp).runtime.storageController
+                    .clearData(StorageController.ClearFlags.PERMISSIONS)
             }
         })
     }
@@ -175,6 +208,7 @@ class SettingsActivity : LocalizedActivity() {
         val status = TextView(this)
         val action = Button(this).apply { setText(R.string.check_updates) }
         var release: Release? = null
+        var downloaded: File? = null
 
         fun <T> run(message: Int, work: () -> T, done: (T) -> Unit) {
             action.isEnabled = false
@@ -192,7 +226,10 @@ class SettingsActivity : LocalizedActivity() {
 
         action.setOnClickListener {
             val found = release
-            if (found == null) {
+            val apk = downloaded?.takeIf { it.exists() }
+            if (apk != null) {
+                install(apk)
+            } else if (found == null) {
                 run(R.string.checking, { Updater.newerRelease() }) {
                     release = it
                     status.setText(if (it == null) R.string.up_to_date else R.string.update_available)
@@ -201,6 +238,7 @@ class SettingsActivity : LocalizedActivity() {
             } else {
                 run(R.string.downloading, { Updater.download(applicationContext, found) }) {
                     status.setText(R.string.update_available)
+                    downloaded = it
                     install(it)
                 }
             }
@@ -240,8 +278,10 @@ class SettingsActivity : LocalizedActivity() {
     private fun LinearLayout.button(title: Int, action: () -> Unit) =
         addView(Button(context).apply {
             setText(title)
+            isAllCaps = false
+            setBackgroundResource(R.drawable.bg_card)
             setOnClickListener { action() }
-        })
+        }, spaced())
 
     private fun LinearLayout.label(value: Int) = addView(TextView(context).apply {
         setText(value)

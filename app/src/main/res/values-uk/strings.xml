@@ -5,7 +5,7 @@
     <string name="keep_cookies">Зберігати cookie цього сайту</string>
     <string name="exit_and_clear">Вийти й очистити дані</string>
     <string name="onboarding_title">Ласкаво просимо до Krypton</string>
-    <string name="onboarding_text">Як це працює\n• uBlock Origin блокує рекламу й трекери.\n• DNS-запити шифруються та йдуть до Quad9, пошук — до вибраної системи.\n• Cookie та дані видаляються після виходу, крім сайтів із ★.\n• Дозволи типово заборонені.\n\nПравила\n• Користуйтеся Krypton законно й під власну відповідальність.\n• Анонімність і безпека не гарантуються.\n\nЛіцензії\n• GeckoView (MPL 2.0), uBlock Origin (GPLv3).</string>
+    <string name="onboarding_text">Правила\n• Користуйтеся Krypton законно й під власну відповідальність.\n• Анонімність і безпека не гарантуються.\n\nЛіцензії\n• GeckoView (MPL 2.0), uBlock Origin (GPLv3).</string>
     <string name="consent">Я прочитав і приймаю все</string>
     <string name="choose_engine">Пошукова система</string>
     <string name="next">Далі</string>

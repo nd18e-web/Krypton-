@@ -6,7 +6,7 @@
     <string name="keep_cookies">Keep cookies for this site</string>
     <string name="exit_and_clear">Exit and clear data</string>
     <string name="onboarding_title">Welcome to Krypton</string>
-    <string name="onboarding_text">How it works\n• uBlock Origin blocks ads and trackers.\n• DNS queries are encrypted and sent to Quad9. Searches go to the engine you choose.\n• Cookies and site data are cleared on exit, except for sites marked with ★.\n• Permissions are blocked by default.\n\nTerms of use\n• Use Krypton lawfully. You are responsible for the sites you visit.\n• No browser guarantees full anonymity or security.\n• The app is provided as is, without warranty.\n\nFormalities\n• GeckoView (MPL 2.0) and uBlock Origin (GPLv3) are open-source projects with their own licenses.</string>
+    <string name="onboarding_text">Terms of use\n• Use Krypton lawfully. You are responsible for the sites you visit.\n• No browser guarantees full anonymity or security.\n• The app is provided as is, without warranty.\n\nFormalities\n• GeckoView (MPL 2.0) and uBlock Origin (GPLv3) are open-source projects with their own licenses.</string>
     <string name="consent">I have read and accept all of the above</string>
     <string name="choose_engine">Default search engine</string>
     <string name="next">Next</string>

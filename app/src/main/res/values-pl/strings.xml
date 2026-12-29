@@ -5,7 +5,7 @@
     <string name="keep_cookies">Zachowaj ciasteczka tej strony</string>
     <string name="exit_and_clear">Wyjdź i wyczyść dane</string>
     <string name="onboarding_title">Witaj w Krypton</string>
-    <string name="onboarding_text">Zasady działania\n• uBlock Origin blokuje reklamy i trackery.\n• Zapytania DNS są szyfrowane i trafiają do Quad9. Wyszukiwania trafiają do wybranej wyszukiwarki.\n• Ciasteczka i dane stron są czyszczone po wyjściu, poza stronami oznaczonymi ★.\n• Uprawnienia są domyślnie zablokowane.\n\nZasady korzystania\n• Korzystaj z Krypton zgodnie z prawem. Odpowiadasz za odwiedzane strony.\n• Żadna przeglądarka nie gwarantuje pełnej anonimowości ani bezpieczeństwa.\n• Aplikacja jest udostępniana bez gwarancji.\n\nFormalności\n• GeckoView (MPL 2.0) i uBlock Origin (GPLv3) to projekty open source z własnymi licencjami.</string>
+    <string name="onboarding_text">Zasady korzystania\n• Korzystaj z Krypton zgodnie z prawem. Odpowiadasz za odwiedzane strony.\n• Żadna przeglądarka nie gwarantuje pełnej anonimowości ani bezpieczeństwa.\n• Aplikacja jest udostępniana bez gwarancji.\n\nFormalności\n• GeckoView (MPL 2.0) i uBlock Origin (GPLv3) to projekty open source z własnymi licencjami.</string>
     <string name="consent">Przeczytałem i akceptuję wszystkie powyższe zasady</string>
     <string name="choose_engine">Domyślna wyszukiwarka</string>
     <string name="next">Dalej</string>
@@ -14,7 +14,7 @@
     <string name="tab_language">Język</string>
     <string name="tab_downloads">Pobierania</string>
     <string name="tab_theme">Motyw</string>
-    <string name="tab_update">Update</string>
+    <string name="tab_update">Aktualizacja</string>
     <string name="system_language">Język systemu</string>
     <string name="allow_downloads">Zezwalaj na pobieranie</string>
     <string name="downloads_disabled">Pobieranie jest wyłączone</string>

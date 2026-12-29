@@ -1,5 +1,8 @@
 package app.krypton.browser
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.webkit.MimeTypeMap
 import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -35,7 +38,9 @@ class SitePermissions(private val activity: ComponentActivity) : PermissionDeleg
     private var pending: PermissionDelegate.Callback? = null
 
     private val request = activity.registerForActivityResult(RequestMultiplePermissions()) { granted ->
-        if (granted.values.any { it }) pending?.grant() else pending?.reject()
+        val ok = granted.values.any { it } &&
+            granted.all { (name, yes) -> yes || name == Manifest.permission.ACCESS_FINE_LOCATION }
+        if (ok) pending?.grant() else pending?.reject()
         pending = null
     }
 
@@ -44,17 +49,35 @@ class SitePermissions(private val activity: ComponentActivity) : PermissionDeleg
         permissions: Array<out String>?,
         callback: PermissionDelegate.Callback
     ) {
+        val settings = Settings(activity)
+        val wanted = permissions.orEmpty().toList()
+        val enabled = wanted.all {
+            when (it) {
+                Manifest.permission.CAMERA -> settings.camera
+                Manifest.permission.RECORD_AUDIO -> settings.microphone
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+                Manifest.permission.ACCESS_FINE_LOCATION -> settings.location
+                else -> true
+            }
+        }
+        if (!enabled) {
+            callback.reject()
+            return
+        }
         pending?.reject()
         pending = callback
-        request.launch(permissions.orEmpty().toList().toTypedArray())
+        request.launch(wanted.toTypedArray())
     }
 
     override fun onContentPermissionRequest(session: GeckoSession, perm: ContentPermission): GeckoResult<Int> {
+        if (perm.permission == PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE) {
+            return GeckoResult.fromValue(ContentPermission.VALUE_ALLOW)
+        }
         if (perm.permission != PermissionDelegate.PERMISSION_GEOLOCATION || !Settings(activity).location) {
             return GeckoResult.fromValue(ContentPermission.VALUE_DENY)
         }
         val result = GeckoResult<Int>()
-        ask(R.string.allow_location, perm.uri) {
+        ask(activity.localized().getString(R.string.allow_location), perm.uri) {
             result.complete(if (it) ContentPermission.VALUE_ALLOW else ContentPermission.VALUE_DENY)
         }
         return result
@@ -68,25 +91,34 @@ class SitePermissions(private val activity: ComponentActivity) : PermissionDeleg
         callback: PermissionDelegate.MediaCallback
     ) {
         val settings = Settings(activity)
-        val camera = video?.firstOrNull().takeIf { settings.camera }
-        val microphone = audio?.firstOrNull().takeIf { settings.microphone }
+        val camera = video?.firstOrNull().takeIf { settings.camera && allowed(Manifest.permission.CAMERA) }
+        val microphone = audio?.firstOrNull()
+            .takeIf { settings.microphone && allowed(Manifest.permission.RECORD_AUDIO) }
         if ((video != null && camera == null) || (audio != null && microphone == null)) {
             callback.reject()
             return
         }
-        ask(if (video != null) R.string.allow_camera else R.string.allow_microphone, uri) {
+        val strings = activity.localized()
+        val title = listOfNotNull(
+            strings.getString(R.string.allow_camera).takeIf { video != null },
+            strings.getString(R.string.allow_microphone).takeIf { audio != null }
+        ).joinToString(" + ")
+        ask(title, uri) {
             if (it) callback.grant(camera, microphone) else callback.reject()
         }
     }
 
-    private fun ask(title: Int, uri: String, answer: (Boolean) -> Unit) {
+    private fun allowed(permission: String) =
+        activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+
+    private fun ask(title: String, uri: String, answer: (Boolean) -> Unit) {
         if (activity.isFinishing) {
             answer(false)
             return
         }
         var allowed = false
         AlertDialog.Builder(activity)
-            .setTitle(activity.localized().getString(title))
+            .setTitle(title)
             .setMessage(Uri.parse(uri).host)
             .setPositiveButton(android.R.string.ok) { _, _ -> allowed = true }
             .setNegativeButton(android.R.string.cancel, null)
@@ -215,8 +247,12 @@ class Prompts(private val activity: ComponentActivity) : PromptDelegate {
         val result = GeckoResult<PromptResponse>()
         filePrompt = prompt
         fileResult = result
-        val types = prompt.mimeTypes?.filter { '/' in it }?.toTypedArray()
-            ?.takeIf { it.isNotEmpty() } ?: arrayOf("*/*")
+        val accepted = prompt.mimeTypes.orEmpty().map {
+            if ('/' in it) it
+            else MimeTypeMap.getSingleton().getMimeTypeFromExtension(it.removePrefix(".").lowercase())
+        }
+        val types = if (accepted.isEmpty() || null in accepted) arrayOf("*/*")
+        else accepted.filterNotNull().toTypedArray()
         if (prompt.type == FilePrompt.Type.MULTIPLE) multiple.launch(types) else single.launch(types)
         return result
     }

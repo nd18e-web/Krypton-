@@ -13,7 +13,8 @@ import kotlin.concurrent.thread
 fun Context.save(response: WebResponse, onDone: (Boolean) -> Unit) {
     val app = applicationContext
     fun header(name: String) = response.headers.entries.firstOrNull { it.key.equals(name, true) }?.value
-    val type = header("Content-Type")?.substringBefore(';')
+    val type = header("Content-Type")?.substringBefore(';')?.trim()
+        ?.takeUnless { it.equals("application/octet-stream", true) }
     val name = URLUtil.guessFileName(response.uri, header("Content-Disposition"), type)
     thread {
         val result = runCatching {
@@ -35,8 +36,16 @@ fun Context.save(response: WebResponse, onDone: (Boolean) -> Unit) {
                         throw e
                     }
                 } else {
-                    File(app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), name)
-                        .outputStream().use { input.copyTo(it) }
+                    val folder = app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+                    var file = File(folder, name)
+                    var copy = 1
+                    while (file.exists()) file = File(folder, "${copy++}-$name")
+                    try {
+                        file.outputStream().use { input.copyTo(it) }
+                    } catch (e: Exception) {
+                        file.delete()
+                        throw e
+                    }
                 }
             }
         }

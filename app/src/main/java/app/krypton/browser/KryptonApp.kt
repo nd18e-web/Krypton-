@@ -17,20 +17,34 @@ class KryptonApp : Application() {
                 """
                 |prefs:
                 |  privacy.resistFingerprinting: true
-                |  dom.ipc.processCount: 1
-                |  dom.ipc.processPrelaunch.enabled: false
-                |  browser.cache.memory.capacity: 16384
-                |  browser.sessionhistory.max_total_viewers: 0
+                |  network.prefetch-next: false
+                |  network.dns.disablePrefetch: true
+                |  network.predictor.enabled: false
+                |  network.captive-portal-service.enabled: false
+                |  network.connectivity-service.enabled: false
+                |  beacon.enabled: false
+                |  media.peerconnection.ice.default_address_only: true
+                |  media.peerconnection.ice.no_host: true
+                |  network.http.referer.XOriginTrimmingPolicy: 2
                 |""".trimMargin()
             )
         }
         val blocking = ContentBlocking.Settings.Builder()
             .cookieBehavior(ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS)
             .cookieBehaviorPrivateMode(ContentBlocking.CookieBehavior.ACCEPT_FIRST_PARTY_AND_ISOLATE_OTHERS)
+            .antiTracking(ContentBlocking.AntiTracking.STRICT)
+            .enhancedTrackingProtectionLevel(ContentBlocking.EtpLevel.STRICT)
+            .strictSocialTrackingProtection(true)
+            .safeBrowsing(ContentBlocking.SafeBrowsing.NONE)
+            .queryParameterStrippingEnabled(true)
+            .queryParameterStrippingStripList(
+                "fbclid", "gclid", "dclid", "msclkid", "yclid", "twclid", "igshid", "mc_eid", "_hsenc"
+            )
             .build()
         val settings = GeckoRuntimeSettings.Builder()
             .configFilePath(config.absolutePath)
             .contentBlocking(blocking)
+            .globalPrivacyControlEnabled(true)
             .allowInsecureConnections(GeckoRuntimeSettings.HTTPS_ONLY)
             .trustedRecursiveResolverMode(GeckoRuntimeSettings.TRR_MODE_ONLY)
             .trustedRecursiveResolverUri("https://dns.quad9.net/dns-query")

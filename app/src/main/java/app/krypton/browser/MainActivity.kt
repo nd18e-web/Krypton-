@@ -10,10 +10,15 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.graphics.BitmapFactory
+import kotlin.concurrent.thread
 import android.graphics.ImageDecoder
 import android.os.Build
 import android.widget.ImageView
 import android.widget.Toast
+import android.widget.ProgressBar
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import org.mozilla.geckoview.WebResponse
 import java.io.File
 import androidx.activity.OnBackPressedCallback
@@ -21,6 +26,7 @@ import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
+import org.mozilla.geckoview.GeckoWebExecutor
 import org.mozilla.geckoview.WebRequestError
 
 class MainActivity : LocalizedActivity() {
@@ -33,15 +39,28 @@ class MainActivity : LocalizedActivity() {
     private lateinit var home: View
     private lateinit var browser: View
     private lateinit var trust: Button
+    private lateinit var toolbar: View
+    private lateinit var loading: ProgressBar
+    private lateinit var wallpaper: ImageView
+    private var wallpaperVersion = 0L
     private lateinit var data: BrowsingData
     private var domain: String? = null
     private var canGoBack = false
     private var ready = false
+    private var starting = false
     private var pending: String? = null
+    private var currentUrl = ""
+    private var replaceHistory = false
+    private var fullScreen = false
+    private val executor by lazy { GeckoWebExecutor((application as KryptonApp).runtime) }
 
     private val back = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
-            if (canGoBack) session.goBack() else showHome()
+            when {
+                fullScreen -> session.exitFullScreen()
+                canGoBack -> session.goBack()
+                else -> showHome()
+            }
         }
     }
 
@@ -53,11 +72,16 @@ class MainActivity : LocalizedActivity() {
             return
         }
         setContentView(R.layout.activity_main)
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         address = findViewById(R.id.address)
         homeAddress = findViewById(R.id.home_address)
         home = findViewById(R.id.home)
         browser = findViewById(R.id.browser)
         trust = findViewById(R.id.trust)
+        toolbar = findViewById(R.id.toolbar)
+        loading = findViewById(R.id.loading)
+        wallpaper = findViewById(R.id.wallpaper)
+        File(cacheDir, "update.apk").delete()
         onBackPressedDispatcher.addCallback(this, back)
 
         val runtime = (application as KryptonApp).runtime
@@ -83,6 +107,10 @@ class MainActivity : LocalizedActivity() {
         findViewById<GeckoView>(R.id.gecko).setSession(session)
 
         listOf(address, homeAddress).forEach { field ->
+            field.setOnFocusChangeListener { _, focused ->
+                if (focused && ready) preconnect()
+                if (!focused && field === address) address.setText(currentUrl)
+            }
             field.setOnEditorActionListener { view, actionId, _ ->
                 if (actionId != EditorInfo.IME_ACTION_GO) return@setOnEditorActionListener false
                 load(view.text.toString())
@@ -98,6 +126,13 @@ class MainActivity : LocalizedActivity() {
         findViewById<Button>(R.id.exit).setOnClickListener { finishAndRemoveTask() }
 
         pending = intent.dataString
+        startUp()
+    }
+
+    private fun startUp() {
+        if (starting) return
+        starting = true
+        val runtime = (application as KryptonApp).runtime
         data.clear()
             .then {
                 runtime.webExtensionController
@@ -106,10 +141,12 @@ class MainActivity : LocalizedActivity() {
             .accept(
                 {
                     (application as KryptonApp).ublock = it
+                    starting = false
                     ready = true
-                    pending?.let(::load)
+                    if (!isDestroyed) pending?.let(::load)
                 },
                 {
+                    starting = false
                     Log.e("Krypton", "Startup failed", it)
                     notify(R.string.error_load)
                 }
@@ -123,15 +160,23 @@ class MainActivity : LocalizedActivity() {
         address.hint = strings.getString(R.string.address_hint)
         homeAddress.hint = address.hint
         updateTrust()
-        home.setBackgroundColor(0)
         window.decorView.setBackgroundColor(Settings(this).homeColor)
         if (home.visibility == View.VISIBLE) loadWallpaper()
     }
 
     private fun loadWallpaper() {
         val file = File(filesDir, "wallpaper")
-        findViewById<ImageView>(R.id.wallpaper)
-            .setImageBitmap(if (file.exists()) runCatching { decode(file) }.getOrNull() else null)
+        val version = file.lastModified()
+        if (version == wallpaperVersion) return
+        wallpaperVersion = version
+        if (version == 0L) {
+            wallpaper.setImageDrawable(null)
+            return
+        }
+        thread {
+            val bitmap = runCatching { decode(file) }.getOrNull()
+            runOnUiThread { if (wallpaperVersion == version) wallpaper.setImageBitmap(bitmap) }
+        }
     }
 
     private fun decode(file: File) = if (Build.VERSION.SDK_INT >= 28) {
@@ -139,13 +184,20 @@ class MainActivity : LocalizedActivity() {
             decoder.setTargetSampleSize(maxOf(1, maxOf(info.size.width, info.size.height) / resources.displayMetrics.heightPixels))
         }
     } else {
-        BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = 2 })
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = maxOf(1, maxOf(bounds.outWidth, bounds.outHeight) / resources.displayMetrics.heightPixels)
+        }
+        BitmapFactory.decodeFile(file.path, options)
     }
 
     private val content = object : GeckoSession.ContentDelegate {
         override fun onCrash(session: GeckoSession) = restore()
 
         override fun onKill(session: GeckoSession) = restore()
+
+        override fun onFullScreen(session: GeckoSession, fullScreen: Boolean) = setFullScreen(fullScreen)
 
         override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
             if (!Settings(this@MainActivity).downloads) {
@@ -157,12 +209,33 @@ class MainActivity : LocalizedActivity() {
         }
     }
 
+    private fun preconnect() {
+        executor.speculativeConnect(Settings(this).searchEngine.urlFor(""))
+    }
+
     private fun restore() {
         val runtime = (application as KryptonApp).runtime
         if (!session.isOpen) session.open(runtime)
         runtime.webExtensionController.setTabActive(session, true)
-        val url = address.text.toString()
-        if (browser.visibility == View.VISIBLE && url.isNotBlank()) session.loadUri(url)
+        setFullScreen(false)
+        replaceHistory = false
+        if (browser.visibility == View.VISIBLE && currentUrl.isNotEmpty()) session.loadUri(currentUrl)
+    }
+
+    private fun setFullScreen(enabled: Boolean) {
+        fullScreen = enabled
+        toolbar.visibility = if (enabled) View.GONE else View.VISIBLE
+        loading.visibility = if (enabled) View.GONE else View.INVISIBLE
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            val bars = WindowInsetsCompat.Type.systemBars()
+            if (enabled) hide(bars) else show(bars)
+        }
+    }
+
+    private fun openExternally(uri: Uri) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+            .onFailure { notify(R.string.error_load) }
     }
 
     private fun notify(message: Int) =
@@ -174,34 +247,48 @@ class MainActivity : LocalizedActivity() {
     }
 
     override fun onDestroy() {
-        if (isFinishing && ::data.isInitialized) data.clear()
         session.close()
+        if (isFinishing && ::data.isInitialized) data.clear()
         super.onDestroy()
     }
 
     private fun load(input: String) {
         val text = input.trim()
         if (text.isEmpty()) return
+        showBrowser()
         if (!ready) {
             pending = text
+            startUp()
             return
         }
         pending = null
-        showBrowser()
         val url = when {
             text.startsWith("http://", true) || text.startsWith("https://", true) -> text
             '.' in text && ' ' !in text -> "https://$text"
             else -> Settings(this).searchEngine.urlFor(text)
         }
-        session.loadUri(url)
+        val flags = if (replaceHistory) GeckoSession.LOAD_FLAGS_REPLACE_HISTORY else GeckoSession.LOAD_FLAGS_NONE
+        replaceHistory = false
+        session.load(GeckoSession.Loader().uri(url).flags(flags))
     }
 
     private fun showHome() {
         session.stop()
+        if (currentUrl.isNotEmpty()) {
+            session.load(
+                GeckoSession.Loader().uri("about:blank").flags(GeckoSession.LOAD_FLAGS_REPLACE_HISTORY)
+            )
+            replaceHistory = true
+            currentUrl = ""
+            domain = null
+            address.text.clear()
+            updateTrust()
+        }
+        pending = null
         browser.visibility = View.INVISIBLE
         homeAddress.text.clear()
         fadeIn(home)
-        findViewById<View>(R.id.wallpaper).visibility = View.VISIBLE
+        wallpaper.visibility = View.VISIBLE
         loadWallpaper()
         back.isEnabled = false
     }
@@ -212,8 +299,9 @@ class MainActivity : LocalizedActivity() {
         currentFocus?.clearFocus()
         if (browser.visibility != View.VISIBLE) {
             home.visibility = View.GONE
-            findViewById<View>(R.id.wallpaper).visibility = View.GONE
-            findViewById<ImageView>(R.id.wallpaper).setImageDrawable(null)
+            wallpaper.visibility = View.GONE
+            wallpaper.setImageDrawable(null)
+            wallpaperVersion = 0L
             fadeIn(browser)
         }
         back.isEnabled = true
@@ -231,10 +319,16 @@ class MainActivity : LocalizedActivity() {
     }
 
     private val progress = object : GeckoSession.ProgressDelegate {
+        override fun onProgressChange(session: GeckoSession, progress: Int) {
+            loading.progress = progress
+            if (!fullScreen) loading.visibility = if (progress in 1..99) View.VISIBLE else View.INVISIBLE
+        }
+
         override fun onPageStart(session: GeckoSession, url: String) {
             if (url.startsWith("data:") || url == "about:blank") return
             data.record(url)
-            address.setText(url)
+            currentUrl = url
+            if (!address.hasFocus()) address.setText(url)
             domain = data.domainOf(url)
             updateTrust()
         }
@@ -248,6 +342,7 @@ class MainActivity : LocalizedActivity() {
             hasUserGesture: Boolean
         ) {
             if (url == null || url.startsWith("data:") || url == "about:blank") return
+            currentUrl = url
             if (!address.hasFocus()) address.setText(url)
             domain = data.domainOf(url)
             updateTrust()
@@ -258,7 +353,7 @@ class MainActivity : LocalizedActivity() {
         }
 
         override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
-            session.loadUri(uri)
+            if (uri != "about:blank") session.loadUri(uri)
             return null
         }
 
@@ -266,6 +361,11 @@ class MainActivity : LocalizedActivity() {
             session: GeckoSession,
             request: GeckoSession.NavigationDelegate.LoadRequest
         ): GeckoResult<AllowOrDeny>? {
+            val uri = Uri.parse(request.uri)
+            if (uri.scheme == "mailto" || uri.scheme == "tel") {
+                if (request.hasUserGesture) openExternally(uri)
+                return GeckoResult.fromValue(AllowOrDeny.DENY)
+            }
             data.record(request.uri)
             return null
         }

@@ -18,6 +18,7 @@
         android:visibility="invisible">
 
         <LinearLayout
+            android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="56dp">
 
@@ -26,9 +27,9 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:autofillHints="url"
+                android:importantForAutofill="no"
                 android:hint="@string/address_hint"
-                android:imeOptions="actionGo"
+                android:imeOptions="actionGo|flagNoPersonalizedLearning"
                 android:inputType="textUri"
                 android:paddingHorizontal="16dp"
                 android:selectAllOnFocus="true" />
@@ -47,7 +48,7 @@
                 android:layout_width="48dp"
                 android:layout_height="match_parent"
                 android:contentDescription="@string/menu"
-                android:text="!" />
+                android:text="⋮" />
 
             <Button
                 android:id="@+id/trust"
@@ -66,7 +67,16 @@
                 android:text="✕" />
         </LinearLayout>
 
+        <ProgressBar
+            android:id="@+id/loading"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:max="100"
+            android:visibility="invisible" />
+
         <org.mozilla.geckoview.GeckoView
+            android:importantForAutofill="noExcludeDescendants"
             android:id="@+id/gecko"
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -86,10 +96,10 @@
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1"
-            android:autofillHints="url"
+            android:importantForAutofill="no"
             android:background="@drawable/bg_search"
             android:hint="@string/address_hint"
-            android:imeOptions="actionGo"
+            android:imeOptions="actionGo|flagNoPersonalizedLearning"
             android:inputType="textUri"
             android:paddingHorizontal="16dp" />
 
@@ -99,6 +109,6 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:contentDescription="@string/menu"
-            android:text="!" />
+            android:text="⋮" />
     </LinearLayout>
 </FrameLayout>

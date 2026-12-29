@@ -5,7 +5,7 @@
     <string name="keep_cookies">Conserva i cookie di questo sito</string>
     <string name="exit_and_clear">Esci e cancella i dati</string>
     <string name="onboarding_title">Benvenuto in Krypton</string>
-    <string name="onboarding_text">Funzionamento\n• uBlock Origin blocca pubblicità e tracker.\n• Le query DNS cifrate vanno a Quad9, le ricerche al motore scelto.\n• Cookie e dati vengono cancellati all’uscita, tranne per i siti con ★.\n• I permessi sono bloccati per impostazione predefinita.\n\nUso\n• Usa Krypton legalmente e sotto la tua responsabilità.\n• Nessuna garanzia di anonimato o sicurezza.\n\nLicenze\n• GeckoView (MPL 2.0), uBlock Origin (GPLv3).</string>
+    <string name="onboarding_text">Uso\n• Usa Krypton legalmente e sotto la tua responsabilità.\n• Nessuna garanzia di anonimato o sicurezza.\n\nLicenze\n• GeckoView (MPL 2.0), uBlock Origin (GPLv3).</string>
     <string name="consent">Ho letto e accetto tutto</string>
     <string name="choose_engine">Motore di ricerca predefinito</string>
     <string name="next">Avanti</string>

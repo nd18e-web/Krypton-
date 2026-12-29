@@ -1,0 +1,4 @@
+-dontobfuscate
+-keep class org.mozilla.** { *; }
+-keep class org.yaml.snakeyaml.** { *; }
+-dontwarn java.beans.**

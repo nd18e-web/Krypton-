@@ -32,14 +32,15 @@ class BrowsingData(context: Context, private val storage: StorageController) {
         val trusted = read(TRUSTED)
         val data = ClearFlags.COOKIES or ClearFlags.DOM_STORAGES or
             ClearFlags.AUTH_SESSIONS or ClearFlags.PERMISSIONS
+        val cleared = read(VISITED) - trusted
         val results = if (trusted.isEmpty()) {
             listOf(storage.clearData(data or ClearFlags.ALL_CACHES))
         } else {
-            (read(VISITED) - trusted).map { storage.clearDataFromBaseDomain(it, data) } +
+            cleared.map { storage.clearDataFromBaseDomain(it, data) } +
                 storage.clearData(ClearFlags.ALL_CACHES)
         }
         return GeckoResult.allOf(results).then {
-            write(VISITED, read(VISITED).intersect(trusted))
+            write(VISITED, read(VISITED) - cleared)
             GeckoResult.fromValue<Void>(null)
         }
     }

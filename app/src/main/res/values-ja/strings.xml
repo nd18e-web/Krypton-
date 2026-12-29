@@ -5,7 +5,7 @@
     <string name="keep_cookies">このサイトのCookieを保持</string>
     <string name="exit_and_clear">終了してデータを消去</string>
     <string name="onboarding_title">Kryptonへようこそ</string>
-    <string name="onboarding_text">仕組み\n• uBlock Originが広告とトラッカーを遮断します。\n• DNSは暗号化してQuad9へ、検索は選んだ検索エンジンへ送られます。\n• ★のサイトを除き、終了時にCookieとデータを消去します。\n• 権限は初期状態で拒否されます。\n\n利用規約\n• 法律を守り、自己責任でご利用ください。\n• 匿名性と安全性は保証されません。\n\nライセンス\n• GeckoView (MPL 2.0)、uBlock Origin (GPLv3)</string>
+    <string name="onboarding_text">利用規約\n• 法律を守り、自己責任でご利用ください。\n• 匿名性と安全性は保証されません。\n\nライセンス\n• GeckoView (MPL 2.0)、uBlock Origin (GPLv3)</string>
     <string name="consent">すべて読み、同意します</string>
     <string name="choose_engine">既定の検索エンジン</string>
     <string name="next">次へ</string>

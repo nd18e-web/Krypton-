@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.Krypton" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/surface</item>
+        <item name="android:colorBackground">@color/surface</item>
+        <item name="android:statusBarColor">@color/surface</item>
+        <item name="android:colorAccent">#B8BCFF</item>
+    </style>
+    <color name="surface">#121216</color>
+</resources>
