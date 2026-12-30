@@ -1,6 +1,9 @@
 package app.krypton.browser
 
 import android.app.role.RoleManager
+import android.app.AlertDialog
+import android.app.KeyguardManager
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -37,10 +40,14 @@ class SettingsActivity : LocalizedActivity() {
 
     private val picker = registerForActivityResult(PickVisualMedia()) { uri ->
         uri ?: return@registerForActivityResult
-        runCatching {
-            contentResolver.openInputStream(uri)!!.use { input ->
-                File(filesDir, "wallpaper").outputStream().use { input.copyTo(it) }
-            }
+        thread {
+            val temp = File(filesDir, "wallpaper.tmp")
+            runCatching {
+                contentResolver.openInputStream(uri)!!.use { input ->
+                    temp.outputStream().use { input.copyTo(it) }
+                }
+                temp.renameTo(File(filesDir, "wallpaper"))
+            }.onFailure { temp.delete() }
         }
     }
 
@@ -57,6 +64,7 @@ class SettingsActivity : LocalizedActivity() {
         })
         val tabs: List<Pair<Int, (LinearLayout) -> Unit>> = listOf(
             R.string.tab_browser to ::browserPage,
+            R.string.tab_privacy to ::privacyPage,
             R.string.tab_language to ::languagePage,
             R.string.tab_downloads to ::downloadsPage,
             R.string.tab_theme to ::themePage,
@@ -65,9 +73,8 @@ class SettingsActivity : LocalizedActivity() {
         val tab = tabs.getOrNull(intent.getIntExtra(TAB, -1))
         if (tab == null) {
             root.addView(heading("Krypton"))
-            val icons = listOf("🌐", "🗣", "⬇️", "🎨", "🔄")
             tabs.forEachIndexed { index, (title, _) ->
-                row("${icons[index]}    ${getString(title)}") {
+                row(getString(title)) {
                     startActivity(Intent(this, SettingsActivity::class.java).putExtra(TAB, index))
                 }
             }
@@ -82,10 +89,6 @@ class SettingsActivity : LocalizedActivity() {
         super.onRestart()
         if (!intent.hasExtra(TAB)) recreate()
     }
-
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
-
-    private fun spaced() = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(6), 0, dp(6)) }
 
     private fun heading(title: String) = TextView(this).apply {
         text = title
@@ -125,6 +128,14 @@ class SettingsActivity : LocalizedActivity() {
         root.addView(line, spaced())
     }
 
+    private fun option(page: LinearLayout, title: Int, value: Boolean, save: (Boolean) -> Unit) {
+        page.addView(Switch(this).apply {
+            setText(title)
+            isChecked = value
+            setOnCheckedChangeListener { _, checked -> save(checked) }
+        })
+    }
+
     private fun permission(page: LinearLayout, title: Int, value: Boolean, save: (Boolean) -> Unit) {
         page.addView(Switch(this).apply {
             setText(title)
@@ -135,6 +146,77 @@ class SettingsActivity : LocalizedActivity() {
                     .clearData(StorageController.ClearFlags.PERMISSIONS)
             }
         })
+    }
+
+    private fun privacyPage(page: LinearLayout) {
+        val app = application as KryptonApp
+        restartSwitch(page, R.string.tor, settings.tor) {
+            settings.tor = it
+            TabStore(this).clear()
+        }
+        page.label(R.string.tor_note)
+        restartSwitch(page, R.string.block_webrtc, settings.blockWebRtc) { settings.blockWebRtc = it }
+        page.label(R.string.dns)
+        val providers = DnsProvider.entries.map {
+            it to it.title.ifEmpty { getString(R.string.dns_system) }
+        }
+        page.choices(providers, settings.dns) {
+            settings.dns = it
+            app.applyDns()
+        }
+        page.addView(Switch(this).apply {
+            setText(R.string.lock_app)
+            isChecked = settings.lock
+            setOnCheckedChangeListener { button, checked ->
+                val secure = getSystemService(KeyguardManager::class.java).isDeviceSecure
+                if (checked && !secure) {
+                    toast(R.string.lock_unavailable)
+                    button.isChecked = false
+                } else {
+                    AppLock.unlocked = true
+                    settings.lock = checked
+                    applySecure()
+                }
+            }
+        })
+        option(page, R.string.phishing, settings.phishing) {
+            settings.phishing = it
+            val context = applicationContext
+            if (it) thread { Phishing.refresh(context) }
+        }
+        page.label(R.string.phishing_note)
+        option(page, R.string.auto_update, settings.autoUpdate) { settings.autoUpdate = it }
+    }
+
+    private fun restartSwitch(page: LinearLayout, title: Int, value: Boolean, save: (Boolean) -> Unit) {
+        page.addView(Switch(this).apply {
+            setText(title)
+            isChecked = value
+            setOnCheckedChangeListener { button, checked ->
+                if (checked == value) return@setOnCheckedChangeListener
+                val missing = title == R.string.tor && checked &&
+                    packageManager.getLaunchIntentForPackage(Orbot.PACKAGE) == null
+                if (missing) {
+                    toast(R.string.orbot_missing)
+                    button.isChecked = value
+                    return@setOnCheckedChangeListener
+                }
+                AlertDialog.Builder(this@SettingsActivity)
+                    .setMessage(R.string.restart_needed)
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        save(checked)
+                        restart()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setOnDismissListener { button.isChecked = value }
+                    .show()
+            }
+        })
+    }
+
+    private fun restart() {
+        startActivity(Intent.makeRestartActivityTask(ComponentName(this, MainActivity::class.java)))
+        Runtime.getRuntime().exit(0)
     }
 
     private fun languagePage(page: LinearLayout) {
@@ -153,6 +235,11 @@ class SettingsActivity : LocalizedActivity() {
             isChecked = settings.downloads
             setOnCheckedChangeListener { _, checked -> settings.downloads = checked }
         })
+        page.button(R.string.download_manager) {
+            startActivity(
+                Intent(this, LibraryActivity::class.java).putExtra(LibraryActivity.MODE, LibraryActivity.DOWNLOADS)
+            )
+        }
     }
 
     private fun themePage(page: LinearLayout) {
@@ -175,6 +262,14 @@ class SettingsActivity : LocalizedActivity() {
             startActivity(Intent(this, ExtensionActivity::class.java).setData(Uri.parse(url)))
         }
         page.button(R.string.set_default) { setDefault() }
+        option(page, R.string.restore_tabs, settings.restoreTabs) {
+            settings.restoreTabs = it
+            if (!it) TabStore(this).clear()
+        }
+        option(page, R.string.save_history, settings.history) {
+            settings.history = it
+            if (!it) EntryList.history(this).clear()
+        }
         permission(page, R.string.allow_camera, settings.camera) { settings.camera = it }
         permission(page, R.string.allow_microphone, settings.microphone) { settings.microphone = it }
         permission(page, R.string.allow_location, settings.location) { settings.location = it }
@@ -217,6 +312,7 @@ class SettingsActivity : LocalizedActivity() {
             thread {
                 val result = runCatching(work)
                 runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
                     action.isEnabled = true
                     spinner.visibility = View.GONE
                     result.onSuccess(done).onFailure { status.setText(R.string.update_failed) }
@@ -230,7 +326,7 @@ class SettingsActivity : LocalizedActivity() {
             if (apk != null) {
                 install(apk)
             } else if (found == null) {
-                run(R.string.checking, { Updater.newerRelease() }) {
+                run(R.string.checking, { Updater.newerRelease(applicationContext) }) {
                     release = it
                     status.setText(if (it == null) R.string.up_to_date else R.string.update_available)
                     if (it != null) action.setText(R.string.update)
@@ -304,7 +400,8 @@ class SettingsActivity : LocalizedActivity() {
 
     private fun toast(message: Int) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
-    private companion object {
+    companion object {
         const val TAB = "tab"
+        const val UPDATE_TAB = 5
     }
 }

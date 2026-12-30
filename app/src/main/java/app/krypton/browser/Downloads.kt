@@ -2,57 +2,136 @@ package app.krypton.browser
 
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
 import android.provider.MediaStore
+import android.webkit.MimeTypeMap
 import android.webkit.URLUtil
+import androidx.core.content.FileProvider
+import org.json.JSONArray
+import org.json.JSONObject
 import org.mozilla.geckoview.WebResponse
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
-fun Context.save(response: WebResponse, onDone: (Boolean) -> Unit) {
-    val app = applicationContext
-    fun header(name: String) = response.headers.entries.firstOrNull { it.key.equals(name, true) }?.value
-    val type = header("Content-Type")?.substringBefore(';')?.trim()
-        ?.takeUnless { it.equals("application/octet-stream", true) }
-    val name = URLUtil.guessFileName(response.uri, header("Content-Disposition"), type)
-    thread {
-        val result = runCatching {
-            response.body!!.use { input ->
-                if (Build.VERSION.SDK_INT >= 29) {
-                    val values = ContentValues().apply {
-                        put(MediaStore.Downloads.DISPLAY_NAME, name)
-                        put(MediaStore.Downloads.IS_PENDING, 1)
-                    }
-                    val resolver = app.contentResolver
-                    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
-                    try {
-                        resolver.openOutputStream(uri)!!.use { input.copyTo(it) }
-                        values.clear()
-                        values.put(MediaStore.Downloads.IS_PENDING, 0)
-                        resolver.update(uri, values, null, null)
-                    } catch (e: Exception) {
-                        resolver.delete(uri, null, null)
-                        throw e
-                    }
-                } else {
-                    val folder = app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-                    var file = File(folder, name)
-                    var copy = 1
-                    while (file.exists()) file = File(folder, "${copy++}-$name")
-                    try {
-                        file.outputStream().use { input.copyTo(it) }
-                    } catch (e: Exception) {
-                        file.delete()
-                        throw e
-                    }
-                }
-            }
-        }
-        app.mainExecutorCompat { onDone(result.isSuccess) }
-    }
+private const val BUFFER = 64 * 1024
+
+private fun WebResponse.header(name: String) =
+    headers.entries.firstOrNull { it.key.equals(name, true) }?.value
+
+private fun WebResponse.contentType() = header("Content-Type")?.substringBefore(';')?.trim()
+    ?.takeUnless { it.equals("application/octet-stream", true) }
+
+fun downloadName(response: WebResponse): String =
+    URLUtil.guessFileName(response.uri, response.header("Content-Disposition"), response.contentType())
+
+class Download(val name: String, val mime: String, val total: Long) {
+    @Volatile var done = 0L
+    @Volatile var cancelled = false
 }
 
-private fun Context.mainExecutorCompat(block: () -> Unit) {
-    android.os.Handler(mainLooper).post(block)
+class SavedDownload(val name: String, val uri: String, val mime: String, val size: Long)
+
+object DownloadCenter {
+
+    val active = CopyOnWriteArrayList<Download>()
+
+    fun start(context: Context, response: WebResponse, isPrivate: Boolean, onDone: (Boolean?) -> Unit) {
+        val app = context.applicationContext
+        val name = downloadName(response)
+        val mime = response.contentType()
+            ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
+            ?: "application/octet-stream"
+        val length = response.header("Content-Length")?.toLongOrNull()
+            ?.takeIf { response.header("Content-Encoding") == null }
+        val download = Download(name, mime, length ?: -1L)
+        active.add(download)
+        app.startForegroundService(Intent(app, DownloadService::class.java))
+        thread {
+            val result = runCatching { response.body!!.use { write(app, it, download) } }
+            Handler(app.mainLooper).post {
+                active.remove(download)
+                if (active.isEmpty()) DownloadService.instance?.stopSelf()
+                result.onSuccess { uri ->
+                    if (!isPrivate) add(app, SavedDownload(name, uri.toString(), mime, download.done))
+                }
+                onDone(if (download.cancelled) null else result.isSuccess)
+            }
+        }
+    }
+
+    fun saved(context: Context): List<SavedDownload> = runCatching {
+        val json = JSONArray(prefs(context).getString("files", null) ?: "[]")
+        (0 until json.length()).map {
+            val item = json.getJSONObject(it)
+            SavedDownload(item.getString("name"), item.getString("uri"), item.getString("mime"), item.optLong("size"))
+        }
+    }.getOrDefault(emptyList())
+
+    fun forget(context: Context, uri: String) = store(context, saved(context).filter { it.uri != uri })
+
+    fun clear(context: Context) = store(context, emptyList())
+
+    private fun add(context: Context, file: SavedDownload) =
+        store(context, (listOf(file) + saved(context)).take(200))
+
+    private fun prefs(context: Context) = context.getSharedPreferences("downloads", Context.MODE_PRIVATE)
+
+    private fun store(context: Context, files: List<SavedDownload>) {
+        val json = JSONArray()
+        files.forEach {
+            json.put(JSONObject().put("name", it.name).put("uri", it.uri).put("mime", it.mime).put("size", it.size))
+        }
+        prefs(context).edit().putString("files", json.toString()).apply()
+    }
+
+    private fun copy(input: InputStream, output: OutputStream, download: Download) {
+        val buffer = ByteArray(BUFFER)
+        while (true) {
+            check(!download.cancelled)
+            val count = input.read(buffer)
+            if (count < 0) break
+            output.write(buffer, 0, count)
+            download.done += count
+        }
+        check(download.done >= download.total)
+    }
+
+    private fun write(context: Context, input: InputStream, download: Download): Uri {
+        if (Build.VERSION.SDK_INT >= 29) {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, download.name)
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)!!
+            try {
+                resolver.openOutputStream(uri)!!.use { copy(input, it, download) }
+                values.clear()
+                values.put(MediaStore.Downloads.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+            } catch (e: Exception) {
+                resolver.delete(uri, null, null)
+                throw e
+            }
+            return uri
+        }
+        val folder = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+        var file = File(folder, download.name)
+        var number = 1
+        while (!file.createNewFile()) file = File(folder, "${number++}-${download.name}")
+        try {
+            file.outputStream().use { copy(input, it, download) }
+        } catch (e: Exception) {
+            file.delete()
+            throw e
+        }
+        return FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    }
 }

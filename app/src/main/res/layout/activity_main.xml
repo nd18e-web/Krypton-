@@ -34,13 +34,22 @@
                 android:paddingHorizontal="16dp"
                 android:selectAllOnFocus="true" />
 
-            <Button
-                android:id="@+id/shield"
-                style="?android:attr/borderlessButtonStyle"
+            <FrameLayout
+                android:id="@+id/tabs"
                 android:layout_width="48dp"
                 android:layout_height="match_parent"
-                android:contentDescription="@string/ublock_settings"
-                android:text="🛡" />
+                android:background="?android:attr/selectableItemBackground"
+                android:contentDescription="@string/tabs">
+
+                <TextView
+                    android:id="@+id/tabs_count"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_tabs"
+                    android:gravity="center"
+                    android:textSize="12sp" />
+            </FrameLayout>
 
             <Button
                 android:id="@+id/menu"
@@ -49,21 +58,54 @@
                 android:layout_height="match_parent"
                 android:contentDescription="@string/menu"
                 android:text="⋮" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/find_bar"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/find_input"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:hint="@string/find_in_page"
+                android:imeOptions="actionSearch|flagNoPersonalizedLearning"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:paddingHorizontal="16dp" />
+
+            <TextView
+                android:id="@+id/find_count"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:paddingHorizontal="8dp" />
 
             <Button
-                android:id="@+id/trust"
+                android:id="@+id/find_previous"
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="48dp"
                 android:layout_height="match_parent"
-                android:contentDescription="@string/keep_cookies"
-                android:text="☆" />
+                android:contentDescription="@string/previous"
+                android:text="↑" />
 
             <Button
-                android:id="@+id/exit"
+                android:id="@+id/find_next"
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="48dp"
                 android:layout_height="match_parent"
-                android:contentDescription="@string/exit_and_clear"
+                android:contentDescription="@string/next"
+                android:text="↓" />
+
+            <Button
+                android:id="@+id/find_close"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="48dp"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/close"
                 android:text="✕" />
         </LinearLayout>
 
@@ -103,6 +145,23 @@
             android:inputType="textUri"
             android:paddingHorizontal="16dp" />
 
+        <FrameLayout
+            android:id="@+id/home_tabs"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?android:attr/selectableItemBackground"
+            android:contentDescription="@string/tabs">
+
+            <TextView
+                android:id="@+id/home_tabs_count"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_tabs"
+                android:gravity="center"
+                android:textSize="12sp" />
+        </FrameLayout>
+
         <Button
             android:id="@+id/home_menu"
             style="?android:attr/borderlessButtonStyle"
@@ -111,4 +170,20 @@
             android:contentDescription="@string/menu"
             android:text="⋮" />
     </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/switcher"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/surface"
+        android:clickable="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/switcher_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp" />
+    </ScrollView>
 </FrameLayout>

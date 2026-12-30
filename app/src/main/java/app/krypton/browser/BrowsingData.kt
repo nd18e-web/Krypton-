@@ -15,7 +15,7 @@ class BrowsingData(context: Context, private val storage: StorageController) {
 
     fun record(url: String) {
         val domain = domainOf(url) ?: return
-        val visited = read(VISITED)
+        val visited = prefs.getStringSet(VISITED, emptySet()).orEmpty()
         if (domain !in visited) write(VISITED, visited + domain)
     }
 
