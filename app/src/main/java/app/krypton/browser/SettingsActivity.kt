@@ -210,6 +210,7 @@ class SettingsActivity : LocalizedActivity() {
                     .setNegativeButton(android.R.string.cancel, null)
                     .setOnDismissListener { button.isChecked = value }
                     .show()
+                    .also(this@SettingsActivity::guard)
             }
         })
     }

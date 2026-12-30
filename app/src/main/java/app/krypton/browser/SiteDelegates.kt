@@ -16,7 +16,6 @@ import org.mozilla.geckoview.GeckoSession.PromptDelegate.AuthPrompt
 import org.mozilla.geckoview.GeckoSession.PromptDelegate.DateTimePrompt
 import android.net.Uri
 import android.widget.EditText
-import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
@@ -33,7 +32,7 @@ import org.mozilla.geckoview.GeckoSession.PromptDelegate.FilePrompt
 import org.mozilla.geckoview.GeckoSession.PromptDelegate.PromptResponse
 import org.mozilla.geckoview.GeckoSession.PromptDelegate.TextPrompt
 
-class SitePermissions(private val activity: ComponentActivity) : PermissionDelegate {
+class SitePermissions(private val activity: LocalizedActivity) : PermissionDelegate {
 
     private var pending: PermissionDelegate.Callback? = null
 
@@ -124,10 +123,11 @@ class SitePermissions(private val activity: ComponentActivity) : PermissionDeleg
             .setNegativeButton(android.R.string.cancel, null)
             .setOnDismissListener { answer(allowed) }
             .show()
+            .also(activity::guard)
     }
 }
 
-class Prompts(private val activity: ComponentActivity) : PromptDelegate {
+class Prompts(private val activity: LocalizedActivity) : PromptDelegate {
 
     private var filePrompt: FilePrompt? = null
     private var fileResult: GeckoResult<PromptResponse>? = null
@@ -214,6 +214,7 @@ class Prompts(private val activity: ComponentActivity) : PromptDelegate {
             }, now.hour, now.minute, true)
             dialog.setOnDismissListener { finish(value) }
             dialog.show()
+            activity.guard(dialog)
         }
         if (prompt.type == DateTimePrompt.Type.TIME) {
             pickTime("")
@@ -239,6 +240,7 @@ class Prompts(private val activity: ComponentActivity) : PromptDelegate {
             }
         }
         dialog.show()
+        activity.guard(dialog)
         return result
     }
 
@@ -289,6 +291,7 @@ class Prompts(private val activity: ComponentActivity) : PromptDelegate {
             .apply { build(respond) }
             .setOnDismissListener { respond { prompt.dismiss() } }
             .show()
+            .also(activity::guard)
         return result
     }
 }

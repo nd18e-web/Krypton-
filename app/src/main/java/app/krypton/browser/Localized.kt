@@ -1,5 +1,6 @@
 package app.krypton.browser
 
+import android.app.Dialog
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.res.Configuration
@@ -50,6 +51,7 @@ open class LocalizedActivity : ComponentActivity() {
 
     private var cancellation: CancellationSignal? = null
     private var authenticating = false
+    private val dialogs = mutableListOf<Dialog>()
 
     override fun attachBaseContext(base: Context) = super.attachBaseContext(base.localized())
 
@@ -88,8 +90,16 @@ open class LocalizedActivity : ComponentActivity() {
         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 
+    fun guard(dialog: Dialog) {
+        dialogs.removeAll { !it.isShowing }
+        dialogs.add(dialog)
+        if (Settings(this).lock && !AppLock.unlocked) dialog.hide()
+    }
+
     private fun setContentVisible(visible: Boolean) {
         findViewById<View?>(android.R.id.content)?.visibility = if (visible) View.VISIBLE else View.INVISIBLE
+        dialogs.removeAll { !it.isShowing }
+        dialogs.forEach { if (visible) it.show() else it.hide() }
     }
 
     private fun authenticate() {

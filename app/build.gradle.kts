@@ -17,7 +17,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 100 + runNumber
-        versionName = "0.5.$runNumber"
+        versionName = "1.0.$runNumber"
         buildConfigField("String", "REPOSITORY", "\"${System.getenv("GITHUB_REPOSITORY").orEmpty()}\"")
     }
 
@@ -73,7 +73,7 @@ android {
 }
 
 dependencies {
-    implementation("org.mozilla.geckoview:geckoview-arm64-v8a:159.0.20261102144711")
+    implementation("org.mozilla.geckoview:geckoview-arm64-v8a:162.0.20261218144139")
     implementation("androidx.activity:activity-ktx:1.13.0")
     implementation("androidx.core:core:1.19.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")

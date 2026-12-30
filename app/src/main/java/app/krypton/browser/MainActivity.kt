@@ -1,5 +1,6 @@
 package app.krypton.browser
 
+import android.Manifest
 import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -211,6 +212,7 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+            .also(::guard)
     }
 
     private fun checkOrbot() {
@@ -237,6 +239,7 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+            .also(::guard)
     }
 
     private fun failed(error: Throwable?) {
@@ -458,6 +461,7 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
             .setPositiveButton(android.R.string.ok) { _, _ -> clearNow() }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+            .also(::guard)
     }
 
     private fun clearNow() {
@@ -608,6 +612,7 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
             .setTitle(link ?: image)
             .setItems(actions.map { it.first }.toTypedArray()) { _, index -> actions[index].second() }
             .show()
+            .also(::guard)
     }
 
     private fun openLink(link: String, isPrivate: Boolean, parent: Tab) {
@@ -658,6 +663,9 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
             .setMessage(listOf(downloadName(response), host).filter { it.isNotEmpty() }.joinToString("\n\n"))
             .setPositiveButton(strings.getString(R.string.download)) { _, _ ->
                 accepted = true
+                if (Build.VERSION.SDK_INT >= 33) {
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+                }
                 notify(R.string.downloading)
                 DownloadCenter.start(this, response, isPrivate) { success ->
                     if (success != null) {
@@ -675,6 +683,7 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
                 }
             }
             .show()
+            .also(::guard)
     }
 
     private val content = object : GeckoSession.ContentDelegate {
@@ -865,11 +874,12 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
                 if (proceed) {
                     allowedHosts.add(host)
                     session.loadUri(url)
-                } else if (tab.parent != null && !tab.loaded) {
-                    close(tab)
+                } else if (!tab.loaded) {
+                    if (tab.parent != null) close(tab) else if (tab === current) goHome()
                 }
             }
             .show()
+            .also(::guard)
     }
 
     private fun setFullScreen(enabled: Boolean) {
