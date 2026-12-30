@@ -3,6 +3,10 @@ name: Build APK
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
   workflow_dispatch:
 
 permissions:
@@ -65,4 +69,4 @@ jobs:
         run: |
           code=$((100 + GITHUB_RUN_NUMBER))
           cp app/build/outputs/apk/release/app-release.apk krypton.apk
-          gh release create "v$code" krypton.apk --title "Krypton $code" --notes ""
+          gh release create "v$code" krypton.apk --title "Krypton 1.0.$GITHUB_RUN_NUMBER" --notes ""
