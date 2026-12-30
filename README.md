@@ -52,10 +52,6 @@ A privacy-focused Android browser built on Mozilla's GeckoView engine.
 3. Open the file and allow installing apps from this source if Android asks.
 4. Accept the terms, choose a search engine and start browsing.
 
-## Updating uBlock Origin
-
-To update uBlock Origin, change `UBO_VERSION` and `UBO_SHA256` together in `.github/workflows/build.yml`.
-
 ## Credits
 
 Built with [GeckoView](https://mozilla.github.io/geckoview/) (MPL 2.0) and [uBlock Origin](https://github.com/gorhill/uBlock) (GPLv3). Each project keeps its own license.
