@@ -102,4 +102,6 @@
     <string name="http_warning">Другие в сети могут читать и изменять то, что вы видите и отправляете.</string>
     <string name="http_continue">Продолжить без HTTPS</string>
     <string name="auto_update">Проверять обновления автоматически</string>
+    <string name="add_widget">Добавить виджет</string>
+    <string name="widget_unsupported">Добавьте виджет из списка виджетов на главном экране</string>
 </resources>

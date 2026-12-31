@@ -102,4 +102,6 @@
     <string name="http_warning">同じネットワークの他人が、表示内容や送信内容を読み取り、改ざんできます。</string>
     <string name="http_continue">HTTPSなしで続行</string>
     <string name="auto_update">更新を自動で確認</string>
+    <string name="add_widget">ウィジェットを追加</string>
+    <string name="widget_unsupported">ホーム画面のウィジェット一覧から追加してください</string>
 </resources>

@@ -102,4 +102,6 @@
     <string name="http_warning">Altri sulla rete possono leggere e modificare ciò che vedi e invii.</string>
     <string name="http_continue">Continua senza HTTPS</string>
     <string name="auto_update">Cerca aggiornamenti automaticamente</string>
+    <string name="add_widget">Aggiungi widget</string>
+    <string name="widget_unsupported">Aggiungi il widget dall’elenco dei widget della schermata Home</string>
 </resources>

@@ -1,0 +1,11 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_widget"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/add_widget">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.krypton.browser"
+            android:targetClass="app.krypton.browser.AddWidgetActivity" />
+    </shortcut>
+</shortcuts>

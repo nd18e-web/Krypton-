@@ -24,7 +24,7 @@ object Net {
     fun <T> get(context: Context, url: String, read: (ResponseBody) -> T): T =
         client(context).newCall(Request.Builder().url(url).build()).execute().use {
             check(it.isSuccessful) { "HTTP ${it.code}" }
-            read(it.body!!)
+            read(it.body)
         }
 
     private fun client(context: Context): OkHttpClient {

@@ -74,8 +74,8 @@ android {
 
 dependencies {
     implementation("org.mozilla.geckoview:geckoview-arm64-v8a:162.0.20261218144139")
-    implementation("androidx.activity:activity-ktx:1.13.0")
-    implementation("androidx.core:core:1.19.1")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:4.12.0")
+    implementation("androidx.activity:activity-ktx:1.13.1")
+    implementation("androidx.core:core:1.20.0")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:5.5.1")
 }

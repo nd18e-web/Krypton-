@@ -52,6 +52,7 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
     private val app get() = application as KryptonApp
     private val runtime get() = app.runtime
     private var downloadDialog: AlertDialog? = null
+    private var menu: PopupMenu? = null
     private val permissions = SitePermissions(this)
     private val prompts = Prompts(this)
     private val library = registerForActivityResult(StartActivityForResult()) { result ->
@@ -74,6 +75,7 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
     private var starting = false
     private var fullScreen = false
     private var wiping = false
+    private var searchRequested = false
     private val allowedHosts = mutableSetOf<String>()
 
     private val back = object : OnBackPressedCallback(false) {
@@ -146,6 +148,7 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
         current = selected ?: newTab()
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             intent.dataString?.let(::prepareExternal)
+            if (intent.action == SearchWidget.ACTION_SEARCH) prepareSearch()
         }
         if (settings.phishing) thread { Phishing.load(applicationContext) }
         select(current)
@@ -383,6 +386,27 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
         current.pending = true
     }
 
+    private fun prepareSearch() {
+        if (!current.home || current.isPrivate) current = newTab()
+        searchRequested = true
+    }
+
+    private fun focusSearch() {
+        if (!searchRequested || !hasWindowFocus() || !homeAddress.isShown) return
+        searchRequested = false
+        homeAddress.requestFocus()
+        getSystemService(InputMethodManager::class.java).showSoftInput(homeAddress, 0)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && searchRequested) home.post { focusSearch() }
+    }
+
+    override fun onUnlocked() {
+        if (searchRequested) home.post { focusSearch() }
+    }
+
     private fun resolve(text: String) = addressFrom(text) ?: Settings(this).searchEngine.urlFor(text)
 
     private fun load(input: String) {
@@ -474,6 +498,7 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
         store.clear()
         EntryList.history(this).clear()
         DownloadCenter.clear(this)
+        DownloadCenter.unlist()
         current = newTab()
         select(current)
         data.clear().accept({ notify(R.string.cleared) }, { notify(R.string.clear_failed) })
@@ -563,6 +588,7 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
         item(R.string.settings) { startActivity(Intent(this, SettingsActivity::class.java)) }
         item(R.string.clear_now) { confirmClear() }
         item(R.string.exit_and_clear) { exit() }
+        menu = popup
         popup.show()
     }
 
@@ -744,8 +770,8 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
             if (url.startsWith("data:") || url == "about:blank") return
             tab.title = ""
             tab.failed = false
+            tab.requested = url
             if (!tab.isPrivate) data.record(url)
-            update(tab, url)
         }
 
         override fun onSessionStateChange(session: GeckoSession, sessionState: GeckoSession.SessionState) {
@@ -835,7 +861,10 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
             uri: String?,
             error: WebRequestError
         ): GeckoResult<String>? {
-            tabOf(session)?.failed = true
+            tabOf(session)?.let { tab ->
+                tab.failed = true
+                if (uri != null && uri == tab.requested) update(tab, uri)
+            }
             return GeckoResult.fromValue("data:text/html;charset=utf-8,${Uri.encode(errorPage(error))}")
         }
     }
@@ -903,6 +932,7 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
     }
 
     override fun onStop() {
+        menu?.dismiss()
         if (::current.isInitialized) persist()
         super.onStop()
     }
@@ -980,8 +1010,14 @@ class MainActivity : LocalizedActivity(), TabSwitcher.Actions {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        val link = intent.dataString ?: return
         if (!::current.isInitialized) return
+        if (intent.action == SearchWidget.ACTION_SEARCH) {
+            prepareSearch()
+            select(current)
+            home.post { focusSearch() }
+            return
+        }
+        val link = intent.dataString ?: return
         prepareExternal(link)
         select(current)
         startUp()

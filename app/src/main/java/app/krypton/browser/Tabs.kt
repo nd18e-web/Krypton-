@@ -9,6 +9,7 @@ import org.mozilla.geckoview.GeckoSessionSettings
 class Tab(val isPrivate: Boolean, var parent: Tab? = null) {
     var url = ""
     var title = ""
+    var requested = ""
     var home = true
     var loaded = false
     var pending = false

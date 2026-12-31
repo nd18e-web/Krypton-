@@ -85,6 +85,8 @@ open class LocalizedActivity : ComponentActivity() {
 
     protected open fun secure() = Settings(this).lock
 
+    protected open fun onUnlocked() {}
+
     fun applySecure() {
         if (secure()) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -93,6 +95,7 @@ open class LocalizedActivity : ComponentActivity() {
     fun guard(dialog: Dialog) {
         dialogs.removeAll { !it.isShowing }
         dialogs.add(dialog)
+        if (secure()) dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         if (Settings(this).lock && !AppLock.unlocked) dialog.hide()
     }
 
@@ -141,6 +144,11 @@ open class LocalizedActivity : ComponentActivity() {
         authenticating = false
         AppLock.prompting = false
         AppLock.unlocked = success
-        if (success) setContentVisible(true) else moveTaskToBack(true)
+        if (success) {
+            setContentVisible(true)
+            onUnlocked()
+        } else {
+            moveTaskToBack(true)
+        }
     }
 }

@@ -32,7 +32,10 @@ class BrowsingData(context: Context, private val storage: StorageController) {
         val trusted = read(TRUSTED)
         val data = ClearFlags.COOKIES or ClearFlags.DOM_STORAGES or
             ClearFlags.AUTH_SESSIONS or ClearFlags.PERMISSIONS
-        val cleared = read(VISITED) - trusted
+        val visited = read(VISITED) + read(PENDING)
+        val cleared = visited - trusted
+        write(PENDING, cleared)
+        write(VISITED, visited - cleared)
         val results = if (trusted.isEmpty()) {
             listOf(storage.clearData(data or ClearFlags.ALL_CACHES))
         } else {
@@ -40,7 +43,7 @@ class BrowsingData(context: Context, private val storage: StorageController) {
                 storage.clearData(ClearFlags.ALL_CACHES)
         }
         return GeckoResult.allOf(results).then {
-            write(VISITED, read(VISITED) - cleared)
+            write(PENDING, read(PENDING) - cleared)
             GeckoResult.fromValue<Void>(null)
         }
     }
@@ -53,6 +56,7 @@ class BrowsingData(context: Context, private val storage: StorageController) {
 
     private companion object {
         const val VISITED = "visited"
+        const val PENDING = "pending"
         const val TRUSTED = "trusted"
     }
 }

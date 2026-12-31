@@ -34,6 +34,7 @@ fun downloadName(response: WebResponse): String =
 class Download(val name: String, val mime: String, val total: Long) {
     @Volatile var done = 0L
     @Volatile var cancelled = false
+    @Volatile var listed = true
 }
 
 class SavedDownload(val name: String, val uri: String, val mime: String, val size: Long)
@@ -59,7 +60,7 @@ object DownloadCenter {
                 active.remove(download)
                 if (active.isEmpty()) DownloadService.instance?.stopSelf()
                 result.onSuccess { uri ->
-                    if (!isPrivate) add(app, SavedDownload(name, uri.toString(), mime, download.done))
+                    if (!isPrivate && download.listed) add(app, SavedDownload(name, uri.toString(), mime, download.done))
                 }
                 onDone(if (download.cancelled) null else result.isSuccess)
             }
@@ -77,6 +78,8 @@ object DownloadCenter {
     fun forget(context: Context, uri: String) = store(context, saved(context).filter { it.uri != uri })
 
     fun clear(context: Context) = store(context, emptyList())
+
+    fun unlist() = active.forEach { it.listed = false }
 
     private fun add(context: Context, file: SavedDownload) =
         store(context, (listOf(file) + saved(context)).take(200))

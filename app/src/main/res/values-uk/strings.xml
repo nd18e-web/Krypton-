@@ -102,4 +102,6 @@
     <string name="http_warning">Інші в мережі можуть читати й змінювати те, що ви бачите та надсилаєте.</string>
     <string name="http_continue">Продовжити без HTTPS</string>
     <string name="auto_update">Перевіряти оновлення автоматично</string>
+    <string name="add_widget">Додати віджет</string>
+    <string name="widget_unsupported">Додайте віджет зі списку віджетів на головному екрані</string>
 </resources>
