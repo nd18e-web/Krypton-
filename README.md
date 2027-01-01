@@ -47,10 +47,6 @@ Android 8.0 or newer, ARM64.
 2. Download `krypton.apk` on your phone.
 3. Open it and allow installing apps from this source if Android asks.
 
-## Building
-
-The APK is built by [the workflow](.github/workflows/build.yml). It downloads uBlock Origin, unpacks it into `app/src/main/assets/ublock`, and signs the release with the `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD` secrets.
-
 ## Credits
 
 Built with [GeckoView](https://mozilla.github.io/geckoview/) (MPL 2.0) and [uBlock Origin](https://github.com/gorhill/uBlock) (GPLv3). Each project keeps its own license.
