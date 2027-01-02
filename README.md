@@ -1,4 +1,8 @@
-# Krypton (Beta)
+<p align="center">
+  <img src="docs/logo.png" width="128" alt="Krypton logo">
+</p>
+
+<h1 align="center">Krypton (Beta)</h1>
 
 A private web browser for Android, built on Mozilla's GeckoView.
 
