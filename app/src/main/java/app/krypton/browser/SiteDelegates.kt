@@ -19,6 +19,7 @@ import android.widget.EditText
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSession.PermissionDelegate
@@ -136,13 +137,13 @@ class Prompts(private val activity: LocalizedActivity) : PromptDelegate {
     private val multiple = activity.registerForActivityResult(OpenMultipleDocuments()) { finishFile(it) }
 
     override fun onAlertPrompt(session: GeckoSession, prompt: AlertPrompt) = show(prompt) {
-        setTitle(prompt.title)
+        setTitle(site(prompt.title))
         setMessage(prompt.message)
         setPositiveButton(android.R.string.ok, null)
     }
 
     override fun onButtonPrompt(session: GeckoSession, prompt: ButtonPrompt) = show(prompt) { respond ->
-        setTitle(prompt.title)
+        setTitle(site(prompt.title))
         setMessage(prompt.message)
         setPositiveButton(android.R.string.ok) { _, _ ->
             respond { prompt.confirm(ButtonPrompt.Type.POSITIVE) }
@@ -155,7 +156,8 @@ class Prompts(private val activity: LocalizedActivity) : PromptDelegate {
     override fun onTextPrompt(session: GeckoSession, prompt: TextPrompt) = show(prompt) { respond ->
         val input = EditText(activity)
         input.setText(prompt.defaultValue)
-        setTitle(prompt.message)
+        setTitle(site(prompt.title))
+        setMessage(prompt.message)
         setView(input)
         setPositiveButton(android.R.string.ok) { _, _ -> respond { prompt.confirm(input.text.toString()) } }
         setNegativeButton(android.R.string.cancel, null)
@@ -269,6 +271,11 @@ class Prompts(private val activity: LocalizedActivity) : PromptDelegate {
                 else -> prompt.confirm(activity, uris[0])
             }
         )
+    }
+
+    private fun site(title: String?): String? {
+        val url = originIn(title)?.toHttpUrlOrNull() ?: return title
+        return url.topPrivateDomain() ?: url.host
     }
 
     private fun show(

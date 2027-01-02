@@ -1,8 +1,8 @@
 # Krypton (Beta)
 
-A privacy-focused Android browser built on Mozilla's GeckoView engine.
+A private web browser for Android, built on Mozilla's GeckoView.
 
-This is an early version. Expect bugs and missing features.
+It's still early, so you may run into bugs or missing features.
 
 <p>
   <img src="docs/home.jpg" width="240" alt="Home screen">
@@ -10,45 +10,47 @@ This is an early version. Expect bugs and missing features.
   <img src="docs/settings.jpg" width="240" alt="Settings">
 </p>
 
-## Features
+## What it does
 
-- Tabs and private tabs. Normal tabs come back after a restart (can be turned off).
-- Forward, reload, stop, share, find in page, desktop site
-- Bookmarks and optional history (off by default)
-- Download manager, long-press menu for links and images, asks before every download
-- uBlock Origin built in, pinned version checked by SHA-256 at build time
-- DNS-over-HTTPS (Quad9, Mullvad, Cloudflare, AdGuard or system DNS) and HTTPS-Only mode
-- Total Cookie Protection, Resist Fingerprinting, strict tracking protection, tracking parameter removal, Global Privacy Control
-- No Google Safe Browsing connections
-- Cookies and site data cleared on exit, with per-site exceptions (**Keep cookies** in the menu), and **Clear now**
-- Camera, microphone and location off by default. Notifications and clipboard blocked.
-- Sign-in pop-ups open as new tabs
-- Tor through [Orbot](https://orbot.app), with WebRTC disabled and no direct fallback. This is not Tor Browser.
-- Optional WebRTC blocking and local phishing protection ([phishing-filter](https://gitlab.com/malware-filter/phishing-filter) list)
-- Fingerprint or screen lock
+**Browsing**
+- Normal and private tabs. Normal tabs come back after a restart, unless you turn that off.
+- Bookmarks, and history if you switch it on
+- Find in page, desktop site, sharing
+- Downloads, with a question before each one
 - Brave Search or DuckDuckGo
-- Home screen colors and wallpaper
-- Search widget, also added by long-pressing the app icon
-- Updates from GitHub Releases, checked once a day (can be turned off)
-- English, Polish, German, Spanish, French, Italian, Portuguese, Russian, Ukrainian, Japanese
+- Search widget (you can also add it by long-pressing the app icon)
+- Your own home screen color and wallpaper
 
-## Privacy notes
+**Privacy**
+- uBlock Origin is built in
+- HTTPS-Only mode and DNS-over-HTTPS (Quad9, Mullvad, Cloudflare, AdGuard or your system DNS)
+- Strict tracking protection, cookie isolation, fingerprinting resistance, Global Privacy Control
+- Tracking parameters are stripped from links
+- No connections to Google Safe Browsing. Phishing is checked on your phone against the [phishing-filter](https://gitlab.com/malware-filter/phishing-filter) list, updated daily while you use the app.
+- Cookies and site data are cleared on exit. Use **Keep cookies** for sites you want to stay signed in to, or **Clear now** at any time.
+- Camera, microphone and location are off by default. Notifications and clipboard access are blocked.
+- Optional WebRTC blocking and fingerprint or screen lock
+- Tor through [Orbot](https://orbot.app). This is not a replacement for Tor Browser.
 
-- Private tabs are not restored and do not appear in history. Their downloads are not added to the download list, but the files stay on the device.
-- Bookmarks, history (if on) and the download list are kept after **Exit and clear data**. Open tabs are not.
+Available in English, Polish, German, Spanish, French, Italian, Portuguese, Russian, Ukrainian and Japanese.
 
-## Requirements
+## Good to know
 
-Android 8.0 or newer, ARM64.
+- Private tabs aren't restored or saved in history. Files you download in them stay on your phone, but aren't listed in the app.
+- **Exit and clear data** closes your tabs but keeps bookmarks, history (if on) and the download list.
 
-## Installation
+## Install
 
-1. Open the **Releases** page of this repository.
-2. Download `krypton.apk` on your phone.
-3. Open it and allow installing apps from this source if Android asks.
+You need Android 8.0 or newer on an ARM64 phone.
+
+1. Go to **Releases**.
+2. Download `krypton.apk`.
+3. Open it. If Android asks, allow installing from this source.
+
+The app checks for updates once a day. You can turn that off.
 
 ## Credits
 
-Built with [GeckoView](https://mozilla.github.io/geckoview/) (MPL 2.0) and [uBlock Origin](https://github.com/gorhill/uBlock) (GPLv3). Each project keeps its own license.
+Built with [GeckoView](https://mozilla.github.io/geckoview/) (MPL 2.0) and [uBlock Origin](https://github.com/gorhill/uBlock) (GPLv3). Each keeps its own license.
 
 © Ndyy

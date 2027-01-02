@@ -71,7 +71,7 @@ class Settings(context: Context) {
         set(value) = prefs.edit().putBoolean("lock", value).apply()
 
     var phishing: Boolean
-        get() = prefs.getBoolean("phishing", false)
+        get() = prefs.getBoolean("phishing", true)
         set(value) = prefs.edit().putBoolean("phishing", value).apply()
 
     var autoUpdate: Boolean

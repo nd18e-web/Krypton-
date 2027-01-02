@@ -6,10 +6,15 @@ import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.WebExtension
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 class KryptonApp : Application() {
 
     var ublock: WebExtension? = null
+
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     fun applyDns() {
         val settings = Settings(this)

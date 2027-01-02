@@ -21,6 +21,8 @@ object Orbot {
 }
 
 object Net {
+    private val shared by lazy { OkHttpClient() }
+
     fun <T> get(context: Context, url: String, read: (ResponseBody) -> T): T =
         client(context).newCall(Request.Builder().url(url).build()).execute().use {
             check(it.isSuccessful) { "HTTP ${it.code}" }
@@ -29,13 +31,13 @@ object Net {
 
     private fun client(context: Context): OkHttpClient {
         val settings = Settings(context)
-        val builder = OkHttpClient.Builder()
+        val builder = shared.newBuilder()
         if (settings.tor) {
             val address = InetSocketAddress(Orbot.HOST, Orbot.PORT)
             return builder.proxy(Proxy(Proxy.Type.SOCKS, address)).build()
         }
         val url = settings.dns.url ?: return builder.build()
-        val dns = DnsOverHttps.Builder().client(OkHttpClient()).url(url.toHttpUrl()).build()
+        val dns = DnsOverHttps.Builder().client(shared).url(url.toHttpUrl()).build()
         return builder.dns(dns).build()
     }
 }

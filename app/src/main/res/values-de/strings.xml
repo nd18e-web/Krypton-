@@ -94,7 +94,7 @@
     <string name="cleared">Daten gelöscht</string>
     <string name="clear_failed">Nicht alle Daten konnten gelöscht werden</string>
     <string name="phishing">Phishing-Schutz</string>
-    <string name="phishing_note">Domains werden auf dem Telefon mit einer täglich geladenen Liste verglichen.</string>
+    <string name="phishing_note">Domains werden auf dem Telefon geprüft. Krypton lädt die Liste (phishing-filter von malware-filter.gitlab.io) einmal täglich beim Öffnen oder Zurückkehren zur App, über deine Tor- oder DNS-Einstellung.</string>
     <string name="phishing_title">Phishing-Verdacht</string>
     <string name="phishing_warning">Diese Adresse steht auf einer Liste von Phishing-Seiten.</string>
     <string name="go_back">Zurück</string>

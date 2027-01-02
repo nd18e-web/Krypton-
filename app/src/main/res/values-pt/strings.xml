@@ -94,7 +94,7 @@
     <string name="cleared">Dados apagados</string>
     <string name="clear_failed">Não foi possível apagar todos os dados</string>
     <string name="phishing">Proteção contra phishing</string>
-    <string name="phishing_note">Os domínios são verificados no telefone com uma lista transferida uma vez por dia.</string>
+    <string name="phishing_note">Os domínios são verificados no telefone. O Krypton transfere a lista (phishing-filter, de malware-filter.gitlab.io) uma vez por dia, ao abrir ou voltar à aplicação, segundo a definição de Tor ou DNS.</string>
     <string name="phishing_title">Suspeita de phishing</string>
     <string name="phishing_warning">Este endereço está numa lista de sites de phishing.</string>
     <string name="go_back">Voltar</string>

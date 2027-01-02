@@ -94,7 +94,7 @@
     <string name="cleared">データを消去しました</string>
     <string name="clear_failed">一部のデータを消去できませんでした</string>
     <string name="phishing">フィッシング対策</string>
-    <string name="phishing_note">ドメインは1日1回取得するリストを使って端末内で確認します。</string>
+    <string name="phishing_note">ドメインは端末内で確認します。リスト（malware-filter.gitlab.io の phishing-filter）は、アプリを開いたときや戻ったときに1日1回、Tor または DNS の設定に従ってダウンロードします。</string>
     <string name="phishing_title">フィッシングの疑い</string>
     <string name="phishing_warning">このアドレスはフィッシングサイトの一覧に含まれています。</string>
     <string name="go_back">戻る</string>

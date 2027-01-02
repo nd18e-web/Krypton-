@@ -94,7 +94,7 @@
     <string name="cleared">Datos borrados</string>
     <string name="clear_failed">No se pudieron borrar todos los datos</string>
     <string name="phishing">Protección contra phishing</string>
-    <string name="phishing_note">Los dominios se comprueban en el teléfono con una lista descargada una vez al día.</string>
+    <string name="phishing_note">Los dominios se comprueban en el teléfono. Krypton descarga la lista (phishing-filter, de malware-filter.gitlab.io) una vez al día, al abrir la aplicación o volver a ella, según tu ajuste de Tor o DNS.</string>
     <string name="phishing_title">Posible phishing</string>
     <string name="phishing_warning">Esta dirección está en una lista de sitios de phishing.</string>
     <string name="go_back">Volver</string>

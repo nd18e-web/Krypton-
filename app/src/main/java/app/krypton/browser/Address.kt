@@ -3,6 +3,9 @@ package app.krypton.browser
 private val IPV4 = Regex("""((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)""")
 private val IPV6 = Regex("""\[[0-9a-fA-F:.]+\]""")
 private val PORT = Regex(""":\d{1,5}$""")
+private val ORIGIN = Regex("""https?://(\[[0-9a-fA-F:.]+]|[\p{L}\p{M}\p{N}._-]+)""")
+
+fun originIn(text: String?): String? = text?.let { ORIGIN.find(it)?.value }
 
 fun addressFrom(text: String): String? {
     if (text.startsWith("http://", true) || text.startsWith("https://", true)) return text

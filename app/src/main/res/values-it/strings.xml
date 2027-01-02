@@ -94,7 +94,7 @@
     <string name="cleared">Dati cancellati</string>
     <string name="clear_failed">Impossibile cancellare tutti i dati</string>
     <string name="phishing">Protezione dal phishing</string>
-    <string name="phishing_note">I domini sono controllati sul telefono con un elenco scaricato una volta al giorno.</string>
+    <string name="phishing_note">I domini sono controllati sul telefono. Krypton scarica l’elenco (phishing-filter, da malware-filter.gitlab.io) una volta al giorno, quando apri l’app o ci torni, secondo l’impostazione Tor o DNS.</string>
     <string name="phishing_title">Sospetto phishing</string>
     <string name="phishing_warning">Questo indirizzo è in un elenco di siti di phishing.</string>
     <string name="go_back">Indietro</string>

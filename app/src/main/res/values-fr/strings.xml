@@ -94,7 +94,7 @@
     <string name="cleared">Données effacées</string>
     <string name="clear_failed">Impossible d’effacer toutes les données</string>
     <string name="phishing">Protection contre l’hameçonnage</string>
-    <string name="phishing_note">Les domaines sont vérifiés sur le téléphone avec une liste téléchargée chaque jour.</string>
+    <string name="phishing_note">Les domaines sont vérifiés sur le téléphone. Krypton télécharge la liste (phishing-filter, de malware-filter.gitlab.io) une fois par jour, à l’ouverture ou au retour dans l’application, selon votre réglage Tor ou DNS.</string>
     <string name="phishing_title">Hameçonnage suspecté</string>
     <string name="phishing_warning">Cette adresse figure sur une liste de sites d’hameçonnage.</string>
     <string name="go_back">Retour</string>

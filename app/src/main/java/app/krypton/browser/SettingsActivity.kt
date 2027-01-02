@@ -16,7 +16,6 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import androidx.core.content.FileProvider
-import kotlin.concurrent.thread
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
@@ -28,6 +27,10 @@ import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import java.io.File
 import org.mozilla.geckoview.StorageController
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.lifecycle.lifecycleScope
 
 class SettingsActivity : LocalizedActivity() {
 
@@ -40,7 +43,7 @@ class SettingsActivity : LocalizedActivity() {
 
     private val picker = registerForActivityResult(PickVisualMedia()) { uri ->
         uri ?: return@registerForActivityResult
-        thread {
+        (application as KryptonApp).scope.launch(Dispatchers.IO) {
             val temp = File(filesDir, "wallpaper.tmp")
             runCatching {
                 contentResolver.openInputStream(uri)!!.use { input ->
@@ -182,7 +185,7 @@ class SettingsActivity : LocalizedActivity() {
         option(page, R.string.phishing, settings.phishing) {
             settings.phishing = it
             val context = applicationContext
-            if (it) thread { Phishing.refresh(context) }
+            if (it) app.scope.launch(Dispatchers.IO) { Phishing.refresh(context) }
         }
         page.label(R.string.phishing_note)
         option(page, R.string.auto_update, settings.autoUpdate) { settings.autoUpdate = it }
@@ -310,14 +313,11 @@ class SettingsActivity : LocalizedActivity() {
             action.isEnabled = false
             spinner.visibility = View.VISIBLE
             status.setText(message)
-            thread {
-                val result = runCatching(work)
-                runOnUiThread {
-                    if (isDestroyed) return@runOnUiThread
-                    action.isEnabled = true
-                    spinner.visibility = View.GONE
-                    result.onSuccess(done).onFailure { status.setText(R.string.update_failed) }
-                }
+            lifecycleScope.launch {
+                val result = withContext(Dispatchers.IO) { runCatching(work) }
+                action.isEnabled = true
+                spinner.visibility = View.GONE
+                result.onSuccess(done).onFailure { status.setText(R.string.update_failed) }
             }
         }
 

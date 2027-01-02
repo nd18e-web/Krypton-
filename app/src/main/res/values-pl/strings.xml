@@ -94,7 +94,7 @@
     <string name="cleared">Wyczyszczono dane</string>
     <string name="clear_failed">Nie udało się wyczyścić wszystkich danych</string>
     <string name="phishing">Ochrona przed phishingiem</string>
-    <string name="phishing_note">Domeny są sprawdzane w telefonie z listą pobieraną raz dziennie.</string>
+    <string name="phishing_note">Domeny są sprawdzane w telefonie. Listę (phishing-filter z malware-filter.gitlab.io) Krypton pobiera raz dziennie, po otwarciu aplikacji lub powrocie do niej, zgodnie z ustawieniem Tora lub DNS.</string>
     <string name="phishing_title">Podejrzenie phishingu</string>
     <string name="phishing_warning">Ten adres jest na liście stron wyłudzających dane.</string>
     <string name="go_back">Wróć</string>

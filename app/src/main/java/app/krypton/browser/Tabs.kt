@@ -7,9 +7,11 @@ import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
 
 class Tab(val isPrivate: Boolean, var parent: Tab? = null) {
+    var opened = parent != null
     var url = ""
     var title = ""
     var requested = ""
+    var shown = ""
     var home = true
     var loaded = false
     var pending = false
@@ -19,6 +21,8 @@ class Tab(val isPrivate: Boolean, var parent: Tab? = null) {
     var progress = 100
     var state: GeckoSession.SessionState? = null
     var used = 0L
+    var crashed = 0L
+    var timer = 0L
 
     var desktop = false
         set(value) {
@@ -33,6 +37,7 @@ class Tab(val isPrivate: Boolean, var parent: Tab? = null) {
     fun goHome() {
         replaceSession()
         parent = null
+        opened = false
         url = ""
         title = ""
         home = true
@@ -55,6 +60,7 @@ class Tab(val isPrivate: Boolean, var parent: Tab? = null) {
         session.close()
         session = newSession()
         loaded = false
+        shown = ""
         canGoBack = false
         canGoForward = false
         progress = 100

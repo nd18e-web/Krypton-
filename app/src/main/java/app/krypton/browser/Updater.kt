@@ -10,16 +10,32 @@ class Release(val code: Int, val apkUrl: String, val digest: String)
 
 object Updater {
 
+    private val DIGEST = Regex("sha256:[0-9a-fA-F]{64}")
+
     fun newerRelease(context: Context): Release? =
         Net.get(context, "https://api.github.com/repos/${BuildConfig.REPOSITORY}/releases/latest") { body ->
-            val json = JSONObject(body.string())
-            val code = json.getString("tag_name").removePrefix("v").toInt()
-            val assets = json.getJSONArray("assets")
-            val apk = (0 until assets.length())
-                .map { assets.getJSONObject(it) }
-                .first { it.getString("browser_download_url").endsWith(".apk") }
-            Release(code, apk.getString("browser_download_url"), apk.optString("digest")).takeIf { code > BuildConfig.VERSION_CODE }
+            parse(body.string(), BuildConfig.VERSION_CODE)
         }
+
+    private val TAG = Regex("([1-9][0-9]{0,3})\\.([0-9]{1,2})\\.([0-9]{1,2})V")
+
+    internal fun versionCode(tag: String): Int {
+        val (major, minor, patch) = requireNotNull(TAG.matchEntire(tag)) { "Bad tag: $tag" }.destructured
+        return major.toInt() * 10000 + minor.toInt() * 100 + patch.toInt()
+    }
+
+    internal fun parse(text: String, current: Int): Release? {
+        val json = JSONObject(text)
+        val code = versionCode(json.getString("tag_name"))
+        val assets = json.getJSONArray("assets")
+        val apk = (0 until assets.length())
+            .map { assets.getJSONObject(it) }
+            .first { it.getString("browser_download_url").endsWith(".apk") }
+        if (code <= current) return null
+        val digest = apk.optString("digest")
+        check(DIGEST.matches(digest)) { "No SHA-256 digest" }
+        return Release(code, apk.getString("browser_download_url"), digest)
+    }
 
     fun download(context: Context, release: Release): File {
         val file = File(context.cacheDir, "update.apk")
@@ -27,9 +43,7 @@ object Updater {
             Net.get(context, release.apkUrl) { body ->
                 file.outputStream().use { body.byteStream().copyTo(it) }
             }
-            if (release.digest.startsWith("sha256:")) {
-                check(release.digest.removePrefix("sha256:").equals(sha256(file), true))
-            }
+            verify(file, release.digest)
             val info = context.packageManager.getPackageArchiveInfo(file.path, 0)
             check(info?.packageName == context.packageName)
         } catch (e: Exception) {
@@ -37,6 +51,10 @@ object Updater {
             throw e
         }
         return file
+    }
+
+    internal fun verify(file: File, digest: String) {
+        check(digest.equals("sha256:${sha256(file)}", true)) { "SHA-256 mismatch" }
     }
 
     private fun sha256(file: File): String {

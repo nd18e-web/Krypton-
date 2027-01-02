@@ -6,7 +6,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
-import android.os.Handler
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
 import android.webkit.URLUtil
@@ -18,18 +17,24 @@ import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.CopyOnWriteArrayList
-import kotlin.concurrent.thread
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val BUFFER = 64 * 1024
 
-private fun WebResponse.header(name: String) =
-    headers.entries.firstOrNull { it.key.equals(name, true) }?.value
+private fun Map<String, String>.header(name: String) =
+    entries.firstOrNull { it.key.equals(name, true) }?.value
 
-private fun WebResponse.contentType() = header("Content-Type")?.substringBefore(';')?.trim()
+internal fun contentType(headers: Map<String, String>) = headers.header("Content-Type")?.substringBefore(';')?.trim()
     ?.takeUnless { it.equals("application/octet-stream", true) }
 
-fun downloadName(response: WebResponse): String =
-    URLUtil.guessFileName(response.uri, response.header("Content-Disposition"), response.contentType())
+internal fun contentLength(headers: Map<String, String>) = headers.header("Content-Length")?.toLongOrNull()
+    ?.takeIf { headers.header("Content-Encoding") == null } ?: -1L
+
+fun downloadName(response: WebResponse): String = URLUtil.guessFileName(
+    response.uri, response.headers.header("Content-Disposition"), contentType(response.headers)
+)
 
 class Download(val name: String, val mime: String, val total: Long) {
     @Volatile var done = 0L
@@ -46,29 +51,29 @@ object DownloadCenter {
     fun start(context: Context, response: WebResponse, isPrivate: Boolean, onDone: (Boolean?) -> Unit) {
         val app = context.applicationContext
         val name = downloadName(response)
-        val mime = response.contentType()
+        val mime = contentType(response.headers)
             ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substringAfterLast('.', "").lowercase())
             ?: "application/octet-stream"
-        val length = response.header("Content-Length")?.toLongOrNull()
-            ?.takeIf { response.header("Content-Encoding") == null }
-        val download = Download(name, mime, length ?: -1L)
+        val download = Download(name, mime, contentLength(response.headers))
         active.add(download)
         app.startForegroundService(Intent(app, DownloadService::class.java))
-        thread {
-            val result = runCatching { response.body!!.use { write(app, it, download) } }
-            Handler(app.mainLooper).post {
-                active.remove(download)
-                if (active.isEmpty()) DownloadService.instance?.stopSelf()
-                result.onSuccess { uri ->
-                    if (!isPrivate && download.listed) add(app, SavedDownload(name, uri.toString(), mime, download.done))
-                }
-                onDone(if (download.cancelled) null else result.isSuccess)
+        (app as KryptonApp).scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { response.body!!.use { write(app, it, download) } }
             }
+            active.remove(download)
+            if (active.isEmpty()) DownloadService.instance?.stopSelf()
+            result.onSuccess { uri ->
+                if (!isPrivate && download.listed) add(app, SavedDownload(name, uri.toString(), mime, download.done))
+            }
+            onDone(if (download.cancelled) null else result.isSuccess)
         }
     }
 
-    fun saved(context: Context): List<SavedDownload> = runCatching {
-        val json = JSONArray(prefs(context).getString("files", null) ?: "[]")
+    fun saved(context: Context): List<SavedDownload> = decode(prefs(context).getString("files", null))
+
+    internal fun decode(text: String?): List<SavedDownload> = runCatching {
+        val json = JSONArray(text ?: "[]")
         (0 until json.length()).map {
             val item = json.getJSONObject(it)
             SavedDownload(item.getString("name"), item.getString("uri"), item.getString("mime"), item.optLong("size"))
@@ -87,14 +92,18 @@ object DownloadCenter {
     private fun prefs(context: Context) = context.getSharedPreferences("downloads", Context.MODE_PRIVATE)
 
     private fun store(context: Context, files: List<SavedDownload>) {
+        prefs(context).edit().putString("files", encode(files)).apply()
+    }
+
+    internal fun encode(files: List<SavedDownload>): String {
         val json = JSONArray()
         files.forEach {
             json.put(JSONObject().put("name", it.name).put("uri", it.uri).put("mime", it.mime).put("size", it.size))
         }
-        prefs(context).edit().putString("files", json.toString()).apply()
+        return json.toString()
     }
 
-    private fun copy(input: InputStream, output: OutputStream, download: Download) {
+    internal fun copy(input: InputStream, output: OutputStream, download: Download) {
         val buffer = ByteArray(BUFFER)
         while (true) {
             check(!download.cancelled)

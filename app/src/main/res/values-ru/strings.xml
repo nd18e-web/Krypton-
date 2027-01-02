@@ -94,7 +94,7 @@
     <string name="cleared">Данные очищены</string>
     <string name="clear_failed">Не удалось очистить все данные</string>
     <string name="phishing">Защита от фишинга</string>
-    <string name="phishing_note">Домены проверяются на телефоне по списку, который скачивается раз в день.</string>
+    <string name="phishing_note">Домены проверяются на телефоне. Список (phishing-filter с malware-filter.gitlab.io) Krypton скачивает раз в день, при открытии приложения или возврате в него, с учётом настроек Tor или DNS.</string>
     <string name="phishing_title">Возможный фишинг</string>
     <string name="phishing_warning">Этот адрес есть в списке фишинговых сайтов.</string>
     <string name="go_back">Назад</string>

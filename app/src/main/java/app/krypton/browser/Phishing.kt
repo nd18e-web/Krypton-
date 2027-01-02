@@ -11,10 +11,17 @@ object Phishing {
     @Volatile
     private var hosts = LongArray(0)
 
-    @Synchronized
+    private val loading = Any()
+
     fun load(context: Context) {
-        val file = File(context.filesDir, "phishing.txt")
-        if (hosts.isEmpty() && file.exists()) hosts = runCatching { parse(file) }.getOrDefault(hosts)
+        synchronized(loading) {
+            val file = File(context.filesDir, "phishing.txt")
+            if (hosts.isEmpty() && file.exists()) runCatching { use(file) }
+        }
+    }
+
+    internal fun use(file: File) {
+        hosts = parse(file)
     }
 
     @Synchronized
@@ -46,15 +53,17 @@ object Phishing {
     }
 
     private fun parse(file: File): LongArray {
-        val result = file.useLines { lines ->
-            lines.map { it.trim().lowercase() }
-                .filter { it.isNotEmpty() && it[0] != '#' && it[0] != '!' }
-                .map(::hash)
-                .toList()
-                .toLongArray()
+        var result = LongArray(1024)
+        var size = 0
+        file.useLines { lines ->
+            for (line in lines) {
+                val host = line.trim().lowercase()
+                if (host.isEmpty() || host[0] == '#' || host[0] == '!') continue
+                if (size == result.size) result = result.copyOf(size * 2)
+                result[size++] = hash(host)
+            }
         }
-        result.sort()
-        return result
+        return result.copyOf(size).also { it.sort() }
     }
 
     private fun hash(text: String) =
